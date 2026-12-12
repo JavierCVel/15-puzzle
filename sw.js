@@ -1,4 +1,4 @@
-const CACHE_NAME = 'puzzle-cache-v9';
+const CACHE_NAME = 'puzzle-cache-v10';
 const ASSETS = [
   './',
   './index.html',

@@ -319,100 +319,133 @@
 
     .stopwatch-top {
       display: flex;
-      align-items: baseline;
+      align-items: center;
       justify-content: space-between;
       gap: 8px;
+      min-height: 34px;
+    }
+
+    .timer-cluster {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      min-width: 0;
+      flex: 1 1 auto;
     }
 
     .timer-readout {
       font-family: var(--font-mono);
       font-variant-numeric: tabular-nums;
-      font-size: 2.15rem;
+      font-size: 2.1rem;
       font-weight: 700;
       line-height: 1;
       letter-spacing: -0.03em;
       color: var(--text-primary);
+      flex-shrink: 0;
     }
 
     .stopwatch-panel.st-solved .timer-readout { color: var(--sig-green); }
     .stopwatch-panel.st-pb .timer-readout     { color: var(--sig-amber); }
     .stopwatch-panel.st-dnf .timer-readout    { color: var(--sig-red); }
 
-    .status-group {
+    /* Non-interactive status readout (pure borderless typography beside timer) */
+    .status-readout {
       display: flex;
-      align-items: center;
-      gap: 4px;
-      flex-shrink: 0;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 2px;
+      min-width: 0;
+      overflow: hidden;
     }
 
     .status-tag {
       display: inline-flex;
       align-items: center;
-      height: 20px;
-      padding: 0 6px;
-      border-radius: 3px;
+      gap: 4px;
       font-family: var(--font-mono);
-      font-size: 0.64rem;
-      font-weight: 600;
+      font-size: 0.61rem;
+      font-weight: 700;
+      line-height: 1;
       letter-spacing: 0.08em;
       text-transform: uppercase;
-      background: var(--bg-control);
-      color: var(--text-secondary);
-      border: 1px solid var(--border-hairline);
+      color: var(--text-tertiary);
       white-space: nowrap;
+      user-select: none;
     }
 
-    .status-tag.sig-amber {
-      background: var(--sig-amber-bg);
+    .status-tag::before {
+      content: '';
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: currentColor;
+      opacity: 0.75;
+      flex-shrink: 0;
+    }
+
+    .status-tag.sig-amber { color: var(--sig-amber); }
+    .status-tag.sig-green { color: var(--sig-green); }
+    .status-tag.sig-red   { color: var(--sig-red); }
+
+    .status-tag.is-practice-lbl {
+      font-size: 0.56rem;
       color: var(--sig-amber);
-      border-color: var(--sig-amber);
+      letter-spacing: 0.09em;
     }
 
-    .status-tag.sig-green {
-      background: var(--sig-green-bg);
-      color: var(--sig-green);
-      border-color: var(--sig-green);
-    }
-
-    .status-tag.sig-red {
-      background: var(--sig-red-bg);
-      color: var(--sig-red);
-      border-color: var(--sig-red);
+    .status-tag.is-practice-lbl::before {
+      display: none;
     }
 
     .status-tag.hidden {
       display: none;
     }
 
+    /* Touchable right-aligned hardware action buttons */
+    .action-group {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
     .status-action {
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 4px;
-      height: 20px;
-      padding: 0 7px;
-      border-radius: 3px;
+      height: 26px;
+      padding: 0 9px;
+      border-radius: var(--r-btn);
       font-family: var(--font-mono);
-      font-size: 0.62rem;
+      font-size: 0.63rem;
       font-weight: 700;
-      letter-spacing: 0.06em;
+      letter-spacing: 0.05em;
       text-transform: uppercase;
-      background: var(--sig-amber-bg);
-      color: var(--sig-amber);
-      border: 1px solid var(--sig-amber);
-      cursor: pointer;
-      white-space: nowrap;
-      transition: background 90ms ease, color 90ms ease, border-color 90ms ease;
-    }
-
-    .status-action:active {
       background: var(--sig-amber);
       color: #121315;
+      border: 1px solid var(--sig-amber);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 1px 2px rgba(0, 0, 0, 0.28);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 70ms ease, background 90ms ease, color 90ms ease, border-color 90ms ease;
+    }
+
+    .status-action svg {
+      flex-shrink: 0;
+    }
+
+    .status-action:active:not(:disabled) {
+      transform: translateY(1px);
+      filter: brightness(0.92);
     }
 
     .status-action.is-saved {
       background: var(--sig-green-bg);
       color: var(--sig-green);
       border-color: var(--sig-green);
+      box-shadow: none;
       cursor: default;
     }
 
@@ -420,18 +453,25 @@
       background: var(--bg-control);
       color: var(--text-primary);
       border-color: var(--border-strong);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 1px 2px rgba(0, 0, 0, 0.25);
     }
 
-    .status-action.is-solver:active {
+    [data-theme="paper"] .status-action.is-solver {
+      background: var(--bg-surface-alt);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), 0 1px 1px rgba(0, 0, 0, 0.08);
+    }
+
+    .status-action.is-solver:active:not(:disabled) {
       background: var(--btn-stark-bg);
       color: var(--btn-stark-ink);
       border-color: var(--btn-stark-bg);
     }
 
     .status-action.is-metric {
-      background: var(--bg-control);
+      background: var(--sig-amber-bg);
       color: var(--sig-amber);
       border-color: var(--sig-amber);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 1px 2px rgba(0, 0, 0, 0.25);
     }
 
     .status-action.hidden {
@@ -439,12 +479,12 @@
     }
 
     .telemetry-row {
-      margin-top: 6px;
+      margin-top: 5px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      height: 18px;
+      height: 22px;
     }
 
     .telemetry-line {
@@ -452,7 +492,7 @@
       flex: 1 1 auto;
       font-family: var(--font-mono);
       font-variant-numeric: tabular-nums;
-      font-size: 0.72rem;
+      font-size: 0.71rem;
       font-weight: 500;
       line-height: 1;
       letter-spacing: 0.02em;
@@ -468,53 +508,54 @@
     }
 
     .telemetry-line .sep {
-      margin: 0 6px;
+      margin: 0 5px;
       color: var(--text-tertiary);
     }
 
     .rec-pill {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
-      height: 18px;
-      padding: 0 6px;
-      border-radius: 3px;
-      border: 1px solid var(--border-hairline);
+      gap: 5px;
+      height: 22px;
+      padding: 0 8px;
+      border-radius: var(--r-btn);
+      border: 1px solid var(--border-strong);
       background: var(--bg-control);
-      color: var(--text-secondary);
+      color: var(--text-primary);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 1px 2px rgba(0, 0, 0, 0.24);
       font-family: var(--font-mono);
       font-variant-numeric: tabular-nums;
-      font-size: 0.61rem;
-      font-weight: 600;
-      letter-spacing: 0.06em;
+      font-size: 0.62rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
       text-transform: uppercase;
       cursor: pointer;
       flex-shrink: 0;
       white-space: nowrap;
-      transition: background 90ms ease, border-color 90ms ease, color 90ms ease;
+      transition: transform 70ms ease, background 90ms ease, border-color 90ms ease;
+    }
+
+    [data-theme="paper"] .rec-pill {
+      background: var(--bg-surface-alt);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), 0 1px 1px rgba(0, 0, 0, 0.08);
     }
 
     .rec-pill:active {
+      transform: translateY(1px);
       background: var(--bg-control-active);
-      border-color: var(--border-strong);
-      color: var(--text-primary);
     }
 
     .rec-pill.has-recs {
-      border-color: var(--border-strong);
-      color: var(--text-primary);
+      border-color: var(--sig-amber);
     }
 
-    .rec-pill-dot {
-      width: 5px;
-      height: 5px;
-      border-radius: 50%;
-      background: var(--text-tertiary);
-      flex-shrink: 0;
+    .rec-pill-ico {
+      display: inline-flex;
+      color: var(--text-secondary);
     }
 
-    .rec-pill.has-recs .rec-pill-dot {
-      background: var(--sig-amber);
+    .rec-pill.has-recs .rec-pill-ico {
+      color: var(--sig-amber);
     }
 
     /* 4-Cell Hairline-Divided Compact Stats Strip */
@@ -1322,6 +1363,172 @@
     .matrix-v.green { color: var(--sig-green); }
     .matrix-v.red   { color: var(--sig-red); }
 
+    /* 4-Column Session Stats Grid (STAT | TIME | MOVES | TPS) */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 74px repeat(3, 1fr);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--r-btn);
+      overflow: hidden;
+      background: var(--bg-canvas);
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sg-head {
+      padding: 6px 6px;
+      background: var(--bg-surface-alt);
+      border-bottom: 1px solid var(--border-strong);
+      border-right: 1px solid var(--border-hairline);
+      font-size: 0.59rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-tertiary);
+      text-align: right;
+    }
+
+    .sg-head:first-child { text-align: left; padding-left: 9px; }
+    .sg-head:nth-child(4n) { border-right: none; }
+
+    .sg-row-lbl {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 3px;
+      padding: 8px 6px 8px 9px;
+      border-right: 1px solid var(--border-hairline);
+      border-bottom: 1px solid var(--border-hairline);
+      background: var(--bg-surface);
+      font-size: 0.63rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      text-align: left;
+    }
+
+    .sg-cell {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 3px;
+      padding: 8px 7px;
+      border-right: 1px solid var(--border-hairline);
+      border-bottom: 1px solid var(--border-hairline);
+      background: transparent;
+      border-top: none;
+      border-left: none;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      text-align: right;
+      white-space: nowrap;
+      min-width: 0;
+    }
+
+    .sg-cell:nth-child(4n) { border-right: none; }
+    .sg-row-lbl.no-bottom,
+    .sg-cell.no-bottom { border-bottom: none; }
+
+    .sg-cell.amber { color: var(--sig-amber); }
+    .sg-cell.green { color: var(--sig-green); }
+    .sg-cell.red   { color: var(--sig-red); }
+    .sg-cell.muted { color: var(--text-tertiary); font-weight: 500; }
+
+    .sg-tap {
+      cursor: pointer;
+      transition: background 80ms ease;
+    }
+
+    .sg-tap:active {
+      background: var(--bg-control-active);
+    }
+
+    .sg-tap.is-selected {
+      background: var(--sig-amber-bg);
+      box-shadow: inset 0 -2px 0 var(--sig-amber);
+    }
+
+    .sg-chev {
+      font-size: 0.56rem;
+      color: var(--sig-amber);
+      opacity: 0.85;
+    }
+
+    /* Inline Ao5 / Ao12 Solve Breakdown Drawer */
+    .avg-detail-box {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      padding: 9px 10px;
+      background: var(--bg-canvas);
+      border: 1px solid var(--sig-amber);
+      border-radius: var(--r-btn);
+    }
+
+    .avg-detail-box.open {
+      display: flex;
+    }
+
+    .avg-detail-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .avg-detail-title {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--sig-amber);
+    }
+
+    .avg-detail-sub {
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      color: var(--text-secondary);
+    }
+
+    .avg-detail-list {
+      border: 1px solid var(--border-hairline);
+      border-radius: 3px;
+      background: var(--bg-surface);
+      overflow: hidden;
+    }
+
+    .avg-solve-row {
+      display: grid;
+      grid-template-columns: 26px 1fr auto auto auto;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--border-hairline);
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.72rem;
+    }
+
+    .avg-solve-row:last-child { border-bottom: none; }
+    .avg-solve-row.is-dropped .sr-time { color: var(--text-secondary); }
+    .avg-solve-row.is-dnf .sr-time { color: var(--sig-red); }
+
+    .avg-drop-tag {
+      display: inline-block;
+      margin-left: 4px;
+      font-size: 0.56rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--text-tertiary);
+    }
+
     .tools-row {
       display: flex;
       align-items: center;
@@ -1429,9 +1636,9 @@
 
     .solve-row {
       display: grid;
-      grid-template-columns: 34px 1fr auto auto 58px;
+      grid-template-columns: 32px 1fr auto auto auto;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       padding: 7px 8px;
       border-bottom: 1px solid var(--border-hairline);
       font-family: var(--font-mono);
@@ -1601,6 +1808,69 @@
       background: var(--sig-amber);
       border-color: var(--sig-amber);
       color: #121315;
+    }
+
+    .rep-badge.is-pb {
+      border-color: var(--sig-amber);
+      color: var(--sig-amber);
+      background: var(--sig-amber-bg);
+    }
+
+    .rep-badge.is-green {
+      border-color: var(--sig-green);
+      color: var(--sig-green);
+      background: var(--sig-green-bg);
+    }
+
+    .rep-top {
+      flex-wrap: wrap;
+    }
+
+    .replay-bundle {
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .replay-bundle:last-child {
+      border-bottom: none;
+    }
+
+    .replay-bundle .replay-row {
+      border-bottom: none;
+    }
+
+    .replay-sublist {
+      display: none;
+      border-top: 1px solid var(--border-hairline);
+      background: var(--bg-surface);
+    }
+
+    .replay-bundle.is-open .replay-sublist {
+      display: block;
+    }
+
+    .replay-subrow {
+      display: grid;
+      grid-template-columns: 24px 1fr auto auto 32px;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px 6px 16px;
+      border-bottom: 1px solid var(--border-hairline);
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.7rem;
+      cursor: pointer;
+    }
+
+    .replay-subrow:last-child { border-bottom: none; }
+    .replay-subrow:active { background: var(--bg-control-active); }
+    .replay-subrow.is-dnf .sr-time { color: var(--sig-red); }
+    .replay-subrow.is-dropped .sr-time { color: var(--text-secondary); }
+
+    .rep-scope-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
     }
 
     /* =========================================================================
@@ -2425,18 +2695,30 @@
     <section class="telemetry-zone col-width" aria-label="Stopwatch and Session Telemetry">
       <div id="stopwatchPanel" class="stopwatch-panel">
         <div class="stopwatch-top">
-          <div id="timerReadout" class="timer-readout">0.000</div>
-          <div class="status-group">
-            <button id="btnSolveOpt" class="status-action is-solver hidden" type="button" title="Watch C++ WASM optimal solution" aria-label="Solve puzzle optimally">SOLVE</button>
-            <button id="btnSaveReplay" class="status-action hidden" type="button" title="Save timestamped replay of this solve" aria-label="Save replay">SAVE REC</button>
-            <span id="practiceTag" class="status-tag hidden">PRACTICE</span>
-            <span id="statusTag" class="status-tag">READY</span>
+          <div class="timer-cluster">
+            <div id="timerReadout" class="timer-readout">0.000</div>
+            <div class="status-readout" aria-live="polite">
+              <span id="practiceTag" class="status-tag is-practice-lbl hidden">PRAC</span>
+              <span id="statusTag" class="status-tag">READY</span>
+            </div>
+          </div>
+          <div class="action-group">
+            <button id="btnSolveOpt" class="status-action is-solver hidden" type="button" title="Watch C++ WASM optimal solution" aria-label="Solve puzzle optimally">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+              <span id="btnSolveOptTxt">SOLVE</span>
+            </button>
+            <button id="btnSaveReplay" class="status-action hidden" type="button" title="Save timestamped replay of this solve" aria-label="Save replay">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline></svg>
+              <span id="btnSaveReplayTxt">SAVE</span>
+            </button>
           </div>
         </div>
         <div class="telemetry-row">
           <div id="telemetryLine" class="telemetry-line">STM <strong>0</strong><span class="sep">&middot;</span><strong>0.00</strong> TPS</div>
-          <button id="btnOpenReplays" class="rec-pill" type="button" title="Open saved solve replays" aria-label="Open saved replays">
-            <span class="rec-pill-dot" aria-hidden="true"></span>
+          <button id="btnOpenReplays" class="rec-pill" type="button" title="Open saved solve replays for this session" aria-label="Open saved replays">
+            <span class="rec-pill-ico" aria-hidden="true">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+            </span>
             <span id="recPillLabel">REC</span>
           </button>
         </div>
@@ -2447,11 +2729,11 @@
           <span class="stat-k">PB</span>
           <span id="barPb" class="stat-v is-pb">--</span>
         </div>
-        <div class="stat-cell">
+        <div class="stat-cell" data-bar-avg="curr_ao5">
           <span class="stat-k">Ao5</span>
           <span id="barAo5" class="stat-v">--</span>
         </div>
-        <div class="stat-cell">
+        <div class="stat-cell" data-bar-avg="curr_ao12">
           <span class="stat-k">Ao12</span>
           <span id="barAo12" class="stat-v">--</span>
         </div>
@@ -3056,7 +3338,20 @@
         <div id="stStorageInfo" class="storage-line">Active: 0 solves &middot; 0.00 KB | All sessions: 0.00 KB</div>
       </div>
 
-      <div id="statsMatrix" class="stats-matrix"></div>
+      <div id="statsMatrix" class="stats-grid"></div>
+      <div id="bldMatrix" class="stats-matrix hidden-view"></div>
+
+      <!-- Interactive Ao5 / Ao12 Solve Breakdown Drawer -->
+      <div id="avgDetailBox" class="avg-detail-box" aria-live="polite">
+        <div class="avg-detail-head">
+          <div>
+            <div id="avgDetailTitle" class="avg-detail-title">BEST Ao5</div>
+            <div id="avgDetailSub" class="avg-detail-sub"></div>
+          </div>
+          <button id="btnCloseAvgDetail" class="mini-btn" type="button">Close</button>
+        </div>
+        <div id="avgDetailList" class="avg-detail-list"></div>
+      </div>
 
       <div class="tools-row">
         <span id="historyLabel" class="sec-label">Solve Log (0)</span>
@@ -3096,13 +3391,16 @@
     </div>
     <div class="sheet-body">
       <div class="session-banner">
-        <div class="session-banner-name">TIMESTAMPED INPUT REPLAYS</div>
-        <div id="repStorageInfo" class="storage-line">0 saved replays &middot; 0.00 KB (opt-in save only)</div>
+        <div id="repSessionName" class="session-banner-name">4×4 &middot; STANDARD</div>
+        <div id="repStorageInfo" class="storage-line">0 replays in session &middot; 0.00 KB (records auto-save)</div>
       </div>
 
-      <div class="tools-row">
-        <span id="replaysLabel" class="sec-label">Saved Replays (0)</span>
-        <button id="btnClearReplays" class="mini-btn danger" type="button">Clear All</button>
+      <div class="rep-scope-row">
+        <div id="repScopeSeg" class="seg-pair">
+          <button class="seg-item active" type="button" data-repscope="session">Session</button>
+          <button class="seg-item" type="button" data-repscope="all">All</button>
+        </div>
+        <button id="btnClearReplays" class="mini-btn danger" type="button">Clear Session</button>
       </div>
 
       <div id="replaysWrap" class="history-wrap"></div>
@@ -3119,6 +3417,7 @@
       const CFG_KEY = 'sp2_cfg_v1';
       const SESSION_PREFIX = 'sp2_s_';
       const REPLAYS_KEY = 'sp2_replays_v1';
+      const ROLL12_PREFIX = 'sp2_roll12_v1_';
       const SIZES = [3, 4, 5, 6, 7, 8];
       const SIZES_3D = [2, 3, 4];
       const MODES = ['std', 'bld_auto', 'bld_sub'];
@@ -3269,11 +3568,15 @@
       let clearTimer = null;
       let confirmingClear = false;
 
-      // Opt-in timestamped solve replay recording & playback state
+      // Opt-in + auto-record timestamped solve replay state
       let savedReplays = [];
+      let replaysScope = 'session'; // 'session' | 'all'
+      let activeAvgDetail = null;   // { kind: 'curr_ao5'|'best_ao5'|'curr_ao12'|'best_ao12', metric: 'time'|'moves'|'tps' }
+      const expandedReplayIds = new Set();
       let liveInputs = [];          // Active solve inputs: [[tMs, cellIdx], ...]
-      let pendingReplay = null;     // Completed solve candidate (saved ONLY if user clicks SAVE REC)
+      let pendingReplay = null;     // Completed solve candidate
       let pendingReplaySaved = false;
+      let pendingReplayAuto = false;
       let replayRun = null;         // Active playback session state
       let replayRafId = null;
       let replaySpeed = 1;          // 0.5 | 1 | 2
@@ -3310,7 +3613,9 @@
       const stopwatchPanel = document.getElementById('stopwatchPanel');
       const timerReadout = document.getElementById('timerReadout');
       const btnSolveOpt = document.getElementById('btnSolveOpt');
+      const btnSolveOptTxt = document.getElementById('btnSolveOptTxt');
       const btnSaveReplay = document.getElementById('btnSaveReplay');
+      const btnSaveReplayTxt = document.getElementById('btnSaveReplayTxt');
       const practiceTag = document.getElementById('practiceTag');
       const statusTag = document.getElementById('statusTag');
       const telemetryLine = document.getElementById('telemetryLine');
@@ -3388,9 +3693,16 @@
       const configSheet = document.getElementById('configSheet');
       const cfgTabs = document.getElementById('cfgTabs');
       const statsSheet = document.getElementById('statsSheet');
+      const bldMatrix = document.getElementById('bldMatrix');
+      const avgDetailBox = document.getElementById('avgDetailBox');
+      const avgDetailTitle = document.getElementById('avgDetailTitle');
+      const avgDetailSub = document.getElementById('avgDetailSub');
+      const btnCloseAvgDetail = document.getElementById('btnCloseAvgDetail');
+      const avgDetailList = document.getElementById('avgDetailList');
       const replaysSheet = document.getElementById('replaysSheet');
+      const repSessionName = document.getElementById('repSessionName');
       const repStorageInfo = document.getElementById('repStorageInfo');
-      const replaysLabel = document.getElementById('replaysLabel');
+      const repScopeSeg = document.getElementById('repScopeSeg');
       const btnClearReplays = document.getElementById('btnClearReplays');
       const replaysWrap = document.getElementById('replaysWrap');
 
@@ -4332,20 +4644,36 @@
         return `${seconds}.${frac}`;
       }
 
+      function getSolveExecMs(s, isBld) {
+        if (!s) return 1;
+        return isBld ? Math.max(1, s.timeMs - (s.memoMs || 0)) : Math.max(1, s.timeMs);
+      }
+
+      function getSolveTps(s, isBld) {
+        if (!s || s.dnf) return null;
+        const execMs = getSolveExecMs(s, isBld);
+        return s.moves / (execMs / 1000);
+      }
+
       function formatAvgResult(res) {
         if (!res) return '--';
         if (res.dnf) return 'DNF';
         return formatTime(res.ms, 3);
       }
 
+      function formatAvgNum(res, decimals = 1) {
+        if (!res) return '--';
+        if (res.dnf) return 'DNF';
+        return res.val.toFixed(decimals);
+      }
+
       /**
-       * Official WCA trimmed average of N solves (N = 5 or 12):
+       * Official WCA trimmed average of N solves (N = 5 or 12) for any metric:
        * - Drop 1 best and 1 worst.
-       * - DNF counts as +Infinity.
        * - If >= 2 DNFs in window -> DNF.
-       * - If 1 DNF -> dropped as worst, average remaining N - 2 valid times.
+       * - If 1 DNF -> dropped as worst, average remaining N - 2 valid values.
        */
-      function calcWcaAverage(slice) {
+      function calcWcaStatAvg(slice, getter, higherIsBetter = false) {
         const len = slice.length;
         if (len < 3) return null;
         let dnfCount = 0;
@@ -4353,26 +4681,83 @@
         for (let i = 0; i < len; i++) {
           if (slice[i].dnf) {
             dnfCount++;
-            vals[i] = Infinity;
+            vals[i] = higherIsBetter ? -Infinity : Infinity;
           } else {
-            vals[i] = slice[i].timeMs;
+            vals[i] = getter(slice[i]);
           }
         }
-        if (dnfCount >= 2) return { dnf: true, ms: null };
+        if (dnfCount >= 2) return { dnf: true, val: null, ms: null };
         vals.sort((a, b) => a - b);
         let sum = 0;
         for (let i = 1; i < len - 1; i++) sum += vals[i];
-        return { dnf: false, ms: sum / (len - 2) };
+        const avg = sum / (len - 2);
+        return { dnf: false, val: avg, ms: avg };
+      }
+
+      function calcWcaAverage(slice) {
+        return calcWcaStatAvg(slice, (s) => s.timeMs, false);
+      }
+
+      function getWcaDroppedIndices(slice, metric, isBld) {
+        const len = slice.length;
+        if (len < 3) return { bestIdx: -1, worstIdx: -1 };
+        const higherIsBetter = metric === 'tps';
+        const getter = metric === 'moves'
+          ? (s) => s.moves
+          : (metric === 'tps' ? (s) => getSolveTps(s, isBld) : (s) => s.timeMs);
+
+        let bestIdx = 0;
+        let worstIdx = 0;
+        const score = (i) => {
+          if (slice[i].dnf) return higherIsBetter ? -Infinity : Infinity;
+          return getter(slice[i]);
+        };
+        for (let i = 1; i < len; i++) {
+          const v = score(i);
+          const vb = score(bestIdx);
+          const vw = score(worstIdx);
+          if (higherIsBetter ? v > vb : v < vb) bestIdx = i;
+          if (higherIsBetter ? v < vw : v > vw) worstIdx = i;
+        }
+        if (bestIdx === worstIdx) worstIdx = len - 1 === bestIdx ? 0 : len - 1;
+        return { bestIdx, worstIdx };
+      }
+
+      function computeBestWindow(solves, winSize, getter, higherIsBetter) {
+        const n = solves.length;
+        if (n < winSize) return null;
+        let best = null;
+        let anyDnf = false;
+        let firstDnfStart = 0;
+        for (let i = 0; i <= n - winSize; i++) {
+          const w = calcWcaStatAvg(solves.slice(i, i + winSize), getter, higherIsBetter);
+          if (w.dnf) {
+            if (!anyDnf) firstDnfStart = i;
+            anyDnf = true;
+          } else if (
+            !best ||
+            best.dnf ||
+            (higherIsBetter ? w.val > best.val : w.val < best.val)
+          ) {
+            best = { ...w, startIdx: i };
+          }
+        }
+        if (!best && anyDnf) best = { dnf: true, val: null, ms: null, startIdx: firstDnfStart };
+        return best;
       }
 
       function computeSessionStats() {
         const n = activeSolves.length;
+        const bld = isBldMode(cfg.mode);
         let pb = null;
+        let bestMoves = null;
+        let bestTps = null;
         let validCount = 0;
         let sumTime = 0;
         let sumMemo = 0;
         let sumExec = 0;
         let sumMoves = 0;
+        let sumTps = 0;
 
         for (let i = 0; i < n; i++) {
           const s = activeSolves[i];
@@ -4382,38 +4767,60 @@
             sumMemo += s.memoMs || 0;
             sumExec += Math.max(0, s.timeMs - (s.memoMs || 0));
             sumMoves += s.moves;
+            const tps = getSolveTps(s, bld);
+            sumTps += tps;
             if (pb === null || s.timeMs < pb) pb = s.timeMs;
+            if (bestMoves === null || s.moves < bestMoves) bestMoves = s.moves;
+            if (bestTps === null || tps > bestTps) bestTps = tps;
           }
         }
 
-        const ao5 = n >= 5 ? calcWcaAverage(activeSolves.slice(-5)) : null;
-        const ao12 = n >= 12 ? calcWcaAverage(activeSolves.slice(-12)) : null;
+        const timeGetter = (s) => s.timeMs;
+        const movesGetter = (s) => s.moves;
+        const tpsGetter = (s) => getSolveTps(s, bld);
 
-        let bestAo5 = null;
-        if (n >= 5) {
-          let anyDnfWindow = false;
-          for (let i = 0; i <= n - 5; i++) {
-            const w = calcWcaAverage(activeSolves.slice(i, i + 5));
-            if (w.dnf) {
-              anyDnfWindow = true;
-            } else if (!bestAo5 || bestAo5.dnf || w.ms < bestAo5.ms) {
-              bestAo5 = w;
-            }
-          }
-          if (!bestAo5 && anyDnfWindow) bestAo5 = { dnf: true, ms: null };
-        }
+        const last5 = n >= 5 ? activeSolves.slice(-5) : null;
+        const last12 = n >= 12 ? activeSolves.slice(-12) : null;
+
+        const ao5 = last5 ? { ...calcWcaStatAvg(last5, timeGetter, false), startIdx: n - 5 } : null;
+        const ao5Moves = last5 ? { ...calcWcaStatAvg(last5, movesGetter, false), startIdx: n - 5 } : null;
+        const ao5Tps = last5 ? { ...calcWcaStatAvg(last5, tpsGetter, true), startIdx: n - 5 } : null;
+
+        const ao12 = last12 ? { ...calcWcaStatAvg(last12, timeGetter, false), startIdx: n - 12 } : null;
+        const ao12Moves = last12 ? { ...calcWcaStatAvg(last12, movesGetter, false), startIdx: n - 12 } : null;
+        const ao12Tps = last12 ? { ...calcWcaStatAvg(last12, tpsGetter, true), startIdx: n - 12 } : null;
+
+        const bestAo5 = computeBestWindow(activeSolves, 5, timeGetter, false);
+        const bestAo5Moves = computeBestWindow(activeSolves, 5, movesGetter, false);
+        const bestAo5Tps = computeBestWindow(activeSolves, 5, tpsGetter, true);
+
+        const bestAo12 = computeBestWindow(activeSolves, 12, timeGetter, false);
+        const bestAo12Moves = computeBestWindow(activeSolves, 12, movesGetter, false);
+        const bestAo12Tps = computeBestWindow(activeSolves, 12, tpsGetter, true);
 
         return {
           total: n,
           valid: validCount,
           pb,
+          bestMoves,
+          bestTps,
           ao5,
+          ao5Moves,
+          ao5Tps,
           ao12,
+          ao12Moves,
+          ao12Tps,
           bestAo5,
+          bestAo5Moves,
+          bestAo5Tps,
+          bestAo12,
+          bestAo12Moves,
+          bestAo12Tps,
           mean: validCount > 0 ? sumTime / validCount : null,
           avgMemo: validCount > 0 ? sumMemo / validCount : null,
           avgExec: validCount > 0 ? sumExec / validCount : null,
           avgMoves: validCount > 0 ? sumMoves / validCount : null,
+          avgTps: validCount > 0 ? sumTps / validCount : null,
           accuracyPct: n > 0 ? Math.round((validCount / n) * 100) : null
         };
       }
@@ -6424,10 +6831,15 @@
         finalDnf = isDnf;
         phase = 'DONE';
 
-        // Stage candidate replay in memory ONLY — never persisted unless user taps SAVE REC
+        const solveTs = Math.floor(Date.now() / 1000);
+        const sessId = getActiveSessionId();
+
+        // Stage candidate replay in memory
         if (liveInputs.length > 0) {
           pendingReplay = {
             id: `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+            kind: 'single',
+            session: sessId,
             is3d: cfg.is3d,
             n: cfg.is3d ? cfg.size3d : cfg.size,
             mode: cfg.mode,
@@ -6437,13 +6849,16 @@
             moves,
             dnf: isDnf,
             practice: isPractice,
-            ts: Math.floor(Date.now() / 1000),
+            ts: solveTs,
+            tags: [],
+            auto: false,
             rec: packReplayInputs(liveInputs)
           };
         } else {
           pendingReplay = null;
         }
         pendingReplaySaved = false;
+        pendingReplayAuto = false;
 
         // Unmask board and highlight any misplaced tiles on DNF
         updateBoardMasking();
@@ -6466,26 +6881,94 @@
           return;
         }
 
-        // Official solve: check PB before pushing
+        // Official solve: capture previous records before pushing
         const prevStats = computeSessionStats();
-        const isNewPb = !isDnf && (prevStats.pb === null || finalTotalMs < prevStats.pb);
-
-        activeSolves.push({
+        const solveObj = {
           timeMs: finalTotalMs,
           memoMs: isBldMode(cfg.mode) ? Math.round(memoMs) : 0,
           moves,
           dnf: isDnf,
-          ts: Math.floor(Date.now() / 1000),
+          ts: solveTs,
           seed: currentSeed >>> 0
-        });
+        };
+        const solveTps = !isDnf ? getSolveTps(solveObj, isBldMode(cfg.mode)) : null;
 
+        activeSolves.push(solveObj);
         saveActiveSession();
+
+        // Keep a rolling window of the last 12 official solves' recordings per session
+        const roll12 = pendingReplay ? pushToRoll12(sessId, pendingReplay) : loadRoll12(sessId);
+
+        const newStats = computeSessionStats();
+        const isNewTimePb = !isDnf && (prevStats.pb === null || finalTotalMs < prevStats.pb);
+        const isNewMovesPb = !isDnf && (prevStats.bestMoves === null || moves < prevStats.bestMoves);
+        const isNewTpsPb = !isDnf && (prevStats.bestTps === null || (solveTps !== null && solveTps > prevStats.bestTps + 1e-6));
+        const isNewAo5Pb = Boolean(
+          newStats.ao5 && !newStats.ao5.dnf &&
+          (!prevStats.bestAo5 || prevStats.bestAo5.dnf || newStats.ao5.ms < prevStats.bestAo5.ms - 1e-6)
+        );
+        const isNewAo12Pb = Boolean(
+          newStats.ao12 && !newStats.ao12.dnf &&
+          (!prevStats.bestAo12 || prevStats.bestAo12.dnf || newStats.ao12.ms < prevStats.bestAo12.ms - 1e-6)
+        );
+
+        let replaysChanged = false;
+
+        // Auto-save Single Record replays (Time PB, Fewest Moves PB, Highest TPS PB)
+        const singleTags = [];
+        if (isNewTimePb) singleTags.push('PB TIME');
+        if (isNewMovesPb) singleTags.push('PB MOVES');
+        if (isNewTpsPb) singleTags.push('PB TPS');
+
+        if (singleTags.length > 0 && pendingReplay) {
+          pendingReplay.tags = singleTags;
+          pendingReplay.auto = true;
+          savedReplays.unshift(pendingReplay);
+          pendingReplaySaved = true;
+          pendingReplayAuto = true;
+          replaysChanged = true;
+        }
+
+        // Auto-save Ao5 PB bundle (using rolling-12 recordings)
+        if (isNewAo5Pb) {
+          const b5 = buildAvgReplayBundle('ao5', newStats.ao5, newStats.ao5Moves, newStats.ao5Tps, activeSolves.slice(-5), roll12, sessId);
+          if (b5) {
+            savedReplays.unshift(b5);
+            replaysChanged = true;
+          }
+        }
+
+        // Auto-save Ao12 PB bundle (using rolling-12 recordings)
+        if (isNewAo12Pb) {
+          const b12 = buildAvgReplayBundle('ao12', newStats.ao12, newStats.ao12Moves, newStats.ao12Tps, activeSolves.slice(-12), roll12, sessId);
+          if (b12) {
+            savedReplays.unshift(b12);
+            replaysChanged = true;
+          }
+        }
+
+        if (replaysChanged) {
+          saveReplaysToStorage();
+          updateReplaysPill();
+          if (replaysSheet.classList.contains('open')) {
+            renderReplaysSheet();
+          }
+        }
+
         updateHeaderAndStatsBar();
 
         if (isDnf) {
           setVisualState('st-dnf', 'DNF', 'sig-red');
-        } else if (isNewPb) {
+        } else if (isNewTimePb) {
           setVisualState('st-pb', 'NEW PB', 'sig-amber');
+        } else if (isNewAo12Pb) {
+          setVisualState('st-pb', 'AO12 PB', 'sig-amber');
+        } else if (isNewAo5Pb) {
+          setVisualState('st-pb', 'AO5 PB', 'sig-amber');
+        } else if (isNewMovesPb) {
+          setVisualState('st-pb', 'BEST STM', 'sig-amber');
+        } else if (isNewTpsPb) {
+          setVisualState('st-pb', 'BEST TPS', 'sig-amber');
         } else {
           setVisualState('st-solved', 'SOLVED', 'sig-green');
         }
@@ -6513,6 +6996,7 @@
         liveInputs = [];
         pendingReplay = null;
         pendingReplaySaved = false;
+        pendingReplayAuto = false;
         doneOptStm = null;
         doneOptMtm = null;
         doneOptReqToken++;
@@ -6580,6 +7064,7 @@
         saveCfg();
 
         historyLimit = 60;
+        activeAvgDetail = null;
         loadActiveSession();
 
         if (!cfg.is3d) {
@@ -6599,14 +7084,32 @@
 
         applyConfigUI();
         updateHeaderAndStatsBar();
+        updateReplaysPill();
         startNewScramble();
         warmupSolverIfSupported();
         layoutActiveStage();
       }
 
       /* =======================================================================
-         OPT-IN TIMESTAMPED SOLVE REPLAYS (STORAGE, SHEET UI & PLAYBACK ENGINE)
+         SESSION-SEPARATED SOLVE REPLAYS, ROLLING-12 & AUTO-RECORD ENGINE
          ======================================================================= */
+      function getActiveSessionId() {
+        return sessionKey(cfg.size, cfg.mode, cfg.is3d, cfg.size3d);
+      }
+
+      function getReplaySessionId(r) {
+        if (!r) return '';
+        if (r.session) return r.session;
+        const is3d = Boolean(r.is3d);
+        const mode = r.mode || 'std';
+        return sessionKey(is3d ? 3 : r.n, mode, is3d, is3d ? r.n : 3);
+      }
+
+      function formatActiveSessionBanner() {
+        const dimLabel = cfg.is3d ? `${cfg.size3d}×${cfg.size3d}×${cfg.size3d}` : `${cfg.size}×${cfg.size}`;
+        return `${dimLabel} · ${MODE_META[cfg.mode].full}`;
+      }
+
       function packReplayInputs(inputs) {
         const out = new Array(inputs.length);
         let prevT = 0;
@@ -6637,13 +7140,149 @@
         return out;
       }
 
+      function loadRoll12(sessId) {
+        try {
+          const raw = localStorage.getItem(ROLL12_PREFIX + sessId);
+          if (!raw) return [];
+          const arr = JSON.parse(raw);
+          return Array.isArray(arr) ? arr : [];
+        } catch (_) {
+          return [];
+        }
+      }
+
+      function saveRoll12(sessId, arr) {
+        try {
+          if (!arr || arr.length === 0) {
+            localStorage.removeItem(ROLL12_PREFIX + sessId);
+          } else {
+            localStorage.setItem(ROLL12_PREFIX + sessId, JSON.stringify(arr.slice(-12)));
+          }
+        } catch (_) {
+          // Ignore quota error for rolling buffer
+        }
+      }
+
+      function pushToRoll12(sessId, rec) {
+        const arr = loadRoll12(sessId);
+        arr.push({
+          id: rec.id,
+          kind: 'single',
+          session: sessId,
+          is3d: rec.is3d,
+          n: rec.n,
+          mode: rec.mode,
+          seed: rec.seed,
+          timeMs: rec.timeMs,
+          memoMs: rec.memoMs || 0,
+          moves: rec.moves,
+          dnf: Boolean(rec.dnf),
+          practice: false,
+          ts: rec.ts,
+          rec: rec.rec
+        });
+        while (arr.length > 12) arr.shift();
+        saveRoll12(sessId, arr);
+        return arr;
+      }
+
+      function replayMatchesSolve(r, s) {
+        if (!r || !s || typeof r.rec !== 'string' || !r.rec) return false;
+        return (r.seed >>> 0) === (s.seed >>> 0) &&
+          r.timeMs === s.timeMs &&
+          r.moves === s.moves &&
+          Boolean(r.dnf) === Boolean(s.dnf) &&
+          Math.abs((r.ts || 0) - (s.ts || 0)) <= 2;
+      }
+
+      function buildAvgReplayBundle(kind, avgRes, avgMovesRes, avgTpsRes, solveSlice, roll12, sessId) {
+        if (!solveSlice || solveSlice.length === 0) return null;
+        const usedIds = new Set();
+        const items = solveSlice.map((s) => {
+          let match = null;
+          for (let i = roll12.length - 1; i >= 0; i--) {
+            const cand = roll12[i];
+            if (!usedIds.has(cand.id) && replayMatchesSolve(cand, s)) {
+              match = cand;
+              usedIds.add(cand.id);
+              break;
+            }
+          }
+          return {
+            id: match ? match.id : `${s.ts}_${s.seed}`,
+            kind: 'single',
+            session: sessId,
+            is3d: cfg.is3d,
+            n: cfg.is3d ? cfg.size3d : cfg.size,
+            mode: cfg.mode,
+            seed: s.seed >>> 0,
+            timeMs: s.timeMs,
+            memoMs: s.memoMs || 0,
+            moves: s.moves,
+            dnf: Boolean(s.dnf),
+            practice: false,
+            ts: s.ts,
+            rec: match ? match.rec : ''
+          };
+        });
+        if (!items.some((it) => it.rec)) return null;
+        return {
+          id: `${Date.now().toString(36)}_${kind}_${Math.random().toString(36).slice(2, 5)}`,
+          kind,
+          session: sessId,
+          is3d: cfg.is3d,
+          n: cfg.is3d ? cfg.size3d : cfg.size,
+          mode: cfg.mode,
+          timeMs: Math.round(avgRes.ms),
+          avgMoves: avgMovesRes && !avgMovesRes.dnf ? +avgMovesRes.val.toFixed(1) : null,
+          avgTps: avgTpsRes && !avgTpsRes.dnf ? +avgTpsRes.val.toFixed(2) : null,
+          ts: Math.floor(Date.now() / 1000),
+          auto: true,
+          tags: [kind === 'ao5' ? 'AO5 PB' : 'AO12 PB'],
+          items
+        };
+      }
+
+      function findReplayForSolve(solve, sessId) {
+        if (!solve) return null;
+        const roll12 = loadRoll12(sessId);
+        for (let i = roll12.length - 1; i >= 0; i--) {
+          if (replayMatchesSolve(roll12[i], solve)) return roll12[i];
+        }
+        for (let i = 0; i < savedReplays.length; i++) {
+          const r = savedReplays[i];
+          if (getReplaySessionId(r) !== sessId) continue;
+          if (r.kind === 'ao5' || r.kind === 'ao12') {
+            if (Array.isArray(r.items)) {
+              for (let j = 0; j < r.items.length; j++) {
+                if (replayMatchesSolve(r.items[j], solve)) return r.items[j];
+              }
+            }
+          } else if (replayMatchesSolve(r, solve)) {
+            return r;
+          }
+        }
+        return null;
+      }
+
       function loadSavedReplays() {
         try {
           const raw = localStorage.getItem(REPLAYS_KEY);
           if (!raw) return [];
           const arr = JSON.parse(raw);
           if (!Array.isArray(arr)) return [];
-          return arr.filter((r) => r && typeof r === 'object' && typeof r.rec === 'string' && Number.isFinite(r.seed) && Number.isFinite(r.n));
+          return arr.filter((r) => {
+            if (!r || typeof r !== 'object' || !Number.isFinite(r.n)) return false;
+            if (r.kind === 'ao5' || r.kind === 'ao12') {
+              return Array.isArray(r.items) && r.items.length > 0;
+            }
+            return typeof r.rec === 'string' && Number.isFinite(r.seed);
+          }).map((r) => ({
+            ...r,
+            kind: r.kind || 'single',
+            session: getReplaySessionId(r),
+            tags: Array.isArray(r.tags) ? r.tags : []
+          }));
         } catch (_) {
           return [];
         }
@@ -6654,8 +7293,7 @@
           if (savedReplays.length === 0) {
             localStorage.removeItem(REPLAYS_KEY);
           } else {
-            // Keep up to 100 saved replays to stay well within localStorage quota
-            if (savedReplays.length > 100) savedReplays.length = 100;
+            if (savedReplays.length > 120) savedReplays.length = 120;
             localStorage.setItem(REPLAYS_KEY, JSON.stringify(savedReplays));
           }
           return true;
@@ -6664,10 +7302,16 @@
         }
       }
 
+      function getVisibleReplays(scope = replaysScope) {
+        if (scope === 'all') return savedReplays;
+        const sessId = getActiveSessionId();
+        return savedReplays.filter((r) => getReplaySessionId(r) === sessId);
+      }
+
       function updateReplaysPill() {
-        const count = savedReplays.length;
-        recPillLabel.textContent = count > 0 ? `REC ${count}` : 'REC';
-        btnOpenReplays.classList.toggle('has-recs', count > 0);
+        const sessCount = getVisibleReplays('session').length;
+        recPillLabel.textContent = sessCount > 0 ? `REC ${sessCount}` : 'REC';
+        btnOpenReplays.classList.toggle('has-recs', sessCount > 0);
       }
 
       function updateSaveReplayBtn() {
@@ -6675,7 +7319,9 @@
         btnSaveReplay.classList.toggle('hidden', !canShow);
         if (!canShow) return;
         btnSaveReplay.classList.toggle('is-saved', pendingReplaySaved);
-        btnSaveReplay.textContent = pendingReplaySaved ? 'SAVED' : 'SAVE REC';
+        btnSaveReplayTxt.textContent = pendingReplaySaved
+          ? (pendingReplayAuto ? 'PB SAVED' : 'SAVED')
+          : 'SAVE';
         btnSaveReplay.disabled = pendingReplaySaved;
       }
 
@@ -6701,7 +7347,7 @@
           clearReplaysTimer = null;
         }
         btnClearReplays.classList.remove('confirming');
-        btnClearReplays.textContent = 'Clear All';
+        btnClearReplays.textContent = replaysScope === 'all' ? 'Clear All' : 'Clear Session';
       }
 
       function formatReplayDate(tsSec) {
@@ -6717,28 +7363,174 @@
       }
 
       function renderReplaysSheet() {
-        const count = savedReplays.length;
+        const sessList = getVisibleReplays('session');
+        const list = getVisibleReplays(replaysScope);
+        const totalCount = savedReplays.length;
+
         let bytes = 0;
         try {
           const raw = localStorage.getItem(REPLAYS_KEY);
           if (raw) bytes = raw.length;
         } catch (_) {}
-        repStorageInfo.textContent = `${count} saved replay${count === 1 ? '' : 's'} · ${(bytes / 1024).toFixed(2)} KB (opt-in save only)`;
-        replaysLabel.textContent = `Saved Replays (${count})`;
-        btnClearReplays.disabled = count === 0;
+
+        repSessionName.textContent = replaysScope === 'session'
+          ? formatActiveSessionBanner()
+          : 'ALL SESSIONS · SAVED REPLAYS';
+        repStorageInfo.textContent =
+          `Session: ${sessList.length} · All: ${totalCount} · ${(bytes / 1024).toFixed(2)} KB (PBs auto-save)`;
+
+        repScopeSeg.querySelectorAll('[data-repscope]').forEach((b) => {
+          const sc = b.dataset.repscope;
+          b.classList.toggle('active', sc === replaysScope);
+          b.textContent = sc === 'session' ? `Session (${sessList.length})` : `All (${totalCount})`;
+        });
+
+        btnClearReplays.disabled = list.length === 0;
+        if (!confirmingClearReplays) {
+          btnClearReplays.textContent = replaysScope === 'all' ? 'Clear All' : 'Clear Session';
+        }
 
         replaysWrap.innerHTML = '';
-        if (count === 0) {
+        if (list.length === 0) {
           const empty = document.createElement('div');
           empty.className = 'history-empty';
-          empty.textContent = 'NO SAVED REPLAYS · COMPLETE A SOLVE AND TAP SAVE REC';
+          empty.textContent = replaysScope === 'session'
+            ? 'NO SAVED REPLAYS IN THIS SESSION · RECORDS AUTO-SAVE OR TAP SAVE'
+            : 'NO SAVED REPLAYS · COMPLETE A SOLVE AND TAP SAVE';
           replaysWrap.appendChild(empty);
           return;
         }
 
         const frag = document.createDocumentFragment();
-        for (let i = 0; i < count; i++) {
-          const r = savedReplays[i];
+        for (let i = 0; i < list.length; i++) {
+          const r = list[i];
+          const isBundle = r.kind === 'ao5' || r.kind === 'ao12';
+
+          if (isBundle) {
+            const bundle = document.createElement('div');
+            const isOpen = expandedReplayIds.has(r.id);
+            bundle.className = `replay-bundle${isOpen ? ' is-open' : ''}`;
+
+            const row = document.createElement('div');
+            row.className = 'replay-row';
+            row.dataset.toggleBundleId = r.id;
+
+            const main = document.createElement('div');
+            main.className = 'rep-main';
+
+            const top = document.createElement('div');
+            top.className = 'rep-top';
+
+            if (replaysScope === 'all') {
+              const dimBadge = document.createElement('span');
+              dimBadge.className = `rep-badge${r.is3d ? ' is-3d' : ''}`;
+              dimBadge.textContent = r.is3d ? `${r.n}×${r.n}×${r.n}` : `${r.n}×${r.n}`;
+              top.appendChild(dimBadge);
+            }
+
+            const kindBadge = document.createElement('span');
+            kindBadge.className = 'rep-badge is-pb';
+            kindBadge.textContent = r.kind === 'ao5' ? 'AO5 PB' : 'AO12 PB';
+            top.appendChild(kindBadge);
+
+            const timeEl = document.createElement('span');
+            timeEl.className = 'rep-time';
+            timeEl.textContent = formatTime(r.timeMs, 3);
+            top.appendChild(timeEl);
+
+            const meta = document.createElement('div');
+            meta.className = 'rep-meta';
+            const playable = r.items.filter((it) => it.rec).length;
+            const mvPart = r.avgMoves != null ? `${r.avgMoves.toFixed(1)} STM · ` : '';
+            const tpsPart = r.avgTps != null ? `${r.avgTps.toFixed(2)} TPS · ` : '';
+            const dateTxt = formatReplayDate(r.ts);
+            meta.textContent = `${mvPart}${tpsPart}${playable}/${r.items.length} recs${dateTxt ? ' · ' + dateTxt : ''}`;
+
+            main.appendChild(top);
+            main.appendChild(meta);
+
+            const actions = document.createElement('div');
+            actions.className = 'sr-actions';
+
+            const expBtn = document.createElement('button');
+            expBtn.type = 'button';
+            expBtn.className = 'row-icon-btn play';
+            expBtn.dataset.toggleBundleId = r.id;
+            expBtn.title = isOpen ? 'Collapse solves' : 'Inspect & watch solves';
+            expBtn.textContent = isOpen ? '▾' : '▸';
+
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'row-icon-btn del';
+            delBtn.dataset.delReplayId = r.id;
+            delBtn.title = 'Delete replay bundle';
+            delBtn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>';
+
+            actions.appendChild(expBtn);
+            actions.appendChild(delBtn);
+
+            row.appendChild(main);
+            row.appendChild(actions);
+            bundle.appendChild(row);
+
+            const sublist = document.createElement('div');
+            sublist.className = 'replay-sublist';
+            const bld = isBldMode(r.mode);
+            const dropped = getWcaDroppedIndices(r.items, 'time', bld);
+
+            r.items.forEach((it, idx) => {
+              const isDrop = idx === dropped.bestIdx || idx === dropped.worstIdx;
+              const sub = document.createElement('div');
+              sub.className = `replay-subrow${it.dnf ? ' is-dnf' : ''}${isDrop ? ' is-dropped' : ''}`;
+              if (it.rec) {
+                sub.dataset.watchBundleId = r.id;
+                sub.dataset.watchItemIdx = String(idx);
+              }
+
+              const numEl = document.createElement('span');
+              numEl.className = 'sr-idx';
+              numEl.textContent = `${idx + 1}.`;
+
+              const tEl = document.createElement('span');
+              tEl.className = 'sr-time';
+              const rawTxt = it.dnf ? 'DNF' : formatTime(it.timeMs, 3);
+              tEl.textContent = isDrop ? `(${rawTxt})` : rawTxt;
+
+              const mvEl = document.createElement('span');
+              mvEl.className = 'sr-sub';
+              mvEl.textContent = `${it.moves}m`;
+
+              const tpsEl = document.createElement('span');
+              tpsEl.className = 'sr-sub';
+              const tpsVal = getSolveTps(it, bld);
+              tpsEl.textContent = tpsVal != null ? `${tpsVal.toFixed(2)}` : '--';
+
+              const actEl = document.createElement('span');
+              actEl.className = 'sr-actions';
+              if (it.rec) {
+                const pBtn = document.createElement('button');
+                pBtn.type = 'button';
+                pBtn.className = 'row-icon-btn play';
+                pBtn.dataset.watchBundleId = r.id;
+                pBtn.dataset.watchItemIdx = String(idx);
+                pBtn.title = `Watch solve ${idx + 1}`;
+                pBtn.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>';
+                actEl.appendChild(pBtn);
+              }
+
+              sub.appendChild(numEl);
+              sub.appendChild(tEl);
+              sub.appendChild(mvEl);
+              sub.appendChild(tpsEl);
+              sub.appendChild(actEl);
+              sublist.appendChild(sub);
+            });
+
+            bundle.appendChild(sublist);
+            frag.appendChild(bundle);
+            continue;
+          }
+
           const row = document.createElement('div');
           row.className = `replay-row${r.dnf ? ' is-dnf' : ''}`;
           row.dataset.watchId = r.id;
@@ -6749,16 +7541,27 @@
           const top = document.createElement('div');
           top.className = 'rep-top';
 
-          const dimBadge = document.createElement('span');
-          dimBadge.className = `rep-badge${r.is3d ? ' is-3d' : ''}`;
-          dimBadge.textContent = r.is3d ? `${r.n}×${r.n}×${r.n}` : `${r.n}×${r.n}`;
-          top.appendChild(dimBadge);
+          if (replaysScope === 'all') {
+            const dimBadge = document.createElement('span');
+            dimBadge.className = `rep-badge${r.is3d ? ' is-3d' : ''}`;
+            dimBadge.textContent = r.is3d ? `${r.n}×${r.n}×${r.n}` : `${r.n}×${r.n}`;
+            top.appendChild(dimBadge);
+          }
 
           if (isBldMode(r.mode)) {
             const bldBadge = document.createElement('span');
             bldBadge.className = 'rep-badge is-bld';
             bldBadge.textContent = 'BLD';
             top.appendChild(bldBadge);
+          }
+
+          if (Array.isArray(r.tags) && r.tags.length > 0) {
+            r.tags.forEach((tag) => {
+              const tb = document.createElement('span');
+              tb.className = `rep-badge ${tag === 'PB TIME' ? 'is-pb' : 'is-green'}`;
+              tb.textContent = tag;
+              top.appendChild(tb);
+            });
           }
 
           if (r.practice) {
@@ -6956,8 +7759,26 @@
         }
       }
 
+      function capturePreReplayCtx(forcePracticeFlag) {
+        if (!preReplayCtx) {
+          const alreadyStartedOrDone = phase !== 'STD_READY' && phase !== 'BLD_READY';
+          preReplayCtx = {
+            is3d: cfg.is3d,
+            size: cfg.size,
+            size3d: cfg.size3d,
+            mode: cfg.mode,
+            seed: currentSeed,
+            isPractice,
+            wasPhase: phase,
+            forcePractice: Boolean(isPractice || alreadyStartedOrDone || forcePracticeFlag)
+          };
+        } else if (forcePracticeFlag) {
+          preReplayCtx.forcePractice = true;
+        }
+      }
+
       function startSavedReplay(rec) {
-        if (!rec) return;
+        if (!rec || !rec.rec) return;
         const inputs = unpackReplayInputs(rec.rec);
         if (inputs.length === 0) return;
 
@@ -6969,16 +7790,8 @@
         cube3d.clearAnimations();
         if (peekSolved3d) setPeekSolved3d(false);
 
-        if (!preReplayCtx) {
-          preReplayCtx = {
-            is3d: cfg.is3d,
-            size: cfg.size,
-            size3d: cfg.size3d,
-            mode: cfg.mode,
-            seed: currentSeed,
-            isPractice
-          };
-        }
+        const sameScramble = (rec.seed >>> 0) === (currentSeed >>> 0);
+        capturePreReplayCtx(sameScramble);
 
         closeSheets();
         applyReplayStageContext(rec.is3d, rec.n, rec.mode);
@@ -6998,6 +7811,7 @@
         finalDnf = false;
         pendingReplay = null;
         pendingReplaySaved = false;
+        pendingReplayAuto = false;
         phase = 'REPLAY';
 
         // Give a crisp 350ms scrambled preview before first input; skip silent BLD memo delay
@@ -7101,7 +7915,9 @@
           }
           applyConfigUI();
           updateHeaderAndStatsBar();
-          loadScrambleState(ctx.seed, ctx.isPractice);
+          updateReplaysPill();
+          // Always enforce PRACTICE mode if user watched a solver or a replay of this/completed scramble
+          loadScrambleState(ctx.seed, Boolean(ctx.isPractice || ctx.forcePractice));
           layoutActiveStage();
         } else {
           loadScrambleState(randomSeed32(), false);
@@ -7111,26 +7927,35 @@
       /* =======================================================================
          C++ WEBASSEMBLY SOLVER WORKER CLIENT (PHASE 1: 3x3 STM/MTM OPTIMAL)
          ======================================================================= */
+      let solverWorkerFailed = false;
+      let directWasmPromise = null;
+
       function isSolverSupported(is3d = cfg.is3d, n = is3d ? cfg.size3d : cfg.size) {
         return !is3d && n === 3;
       }
 
       function ensureSolverWorker() {
+        if (solverWorkerFailed) throw new Error('WORKER_BLOCKED');
         if (solverWorker) return solverWorker;
         if (typeof Worker === 'undefined') {
+          solverWorkerFailed = true;
           throw new Error('Web Workers unavailable');
         }
-        const w = new Worker('./solver/solver.worker.js');
+        const workerUrl = new URL('./solver/solver.worker.js', window.location.href).href;
+        const w = new Worker(workerUrl);
         w.onmessage = (e) => {
           const data = e.data || {};
           const entry = solverPending.get(data.id);
           if (!entry) return;
           solverPending.delete(data.id);
+          if (entry.timer) clearTimeout(entry.timer);
           if (data.ok) entry.resolve(data);
           else entry.reject(new Error(data.error || 'SOLVER_ERROR'));
         };
         w.onerror = () => {
+          solverWorkerFailed = true;
           for (const [, entry] of solverPending) {
+            if (entry.timer) clearTimeout(entry.timer);
             entry.reject(new Error('SOLVER_WORKER_ERROR'));
           }
           solverPending.clear();
@@ -7140,19 +7965,99 @@
         return w;
       }
 
-      function sendSolverRequest(payload) {
-        return new Promise((resolve, reject) => {
-          let w;
+      async function loadDirectWasm() {
+        if (!directWasmPromise) {
+          directWasmPromise = (async () => {
+            const wasmUrl = new URL('./solver/solver.wasm', window.location.href).href;
+            const resp = await fetch(wasmUrl);
+            if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+            let mod;
+            if (typeof WebAssembly.instantiateStreaming === 'function') {
+              try {
+                mod = await WebAssembly.instantiateStreaming(resp.clone());
+              } catch (_) {
+                mod = await WebAssembly.instantiate(await resp.arrayBuffer());
+              }
+            } else {
+              mod = await WebAssembly.instantiate(await resp.arrayBuffer());
+            }
+            const ex = mod.instance.exports;
+            return {
+              ex,
+              inPtr: ex.solver_get_input_ptr(),
+              outPtr: ex.solver_get_output_ptr(),
+              metaPtr: ex.solver_get_meta_ptr()
+            };
+          })().catch((err) => {
+            directWasmPromise = null;
+            throw err;
+          });
+        }
+        return directWasmPromise;
+      }
+
+      async function runDirectWasmRequest(payload) {
+        const { ex, inPtr, outPtr, metaPtr } = await loadDirectWasm();
+        if (payload.type === 'warmup') {
+          const t0 = performance.now();
+          if (payload.puzzle === '3x3') ex.solver_warmup_3x3();
+          return { ok: true, type: 'warmup', engine: 'cpp-wasm-direct', elapsedMs: +(performance.now() - t0).toFixed(2) };
+        }
+        const n = payload.n | 0;
+        const boardArr = payload.board;
+        const metricInt = (payload.metric === 'mtm' || payload.metric === 1) ? 1 : 0;
+        const expectedLen = payload.type === 'solve3d' ? (n * n * n) : (n * n);
+        const inBuf = new Uint8Array(ex.memory.buffer, inPtr, expectedLen);
+        for (let i = 0; i < expectedLen; i++) inBuf[i] = boardArr[i] & 0xFF;
+
+        const t0 = performance.now();
+        const rc = payload.type === 'solve3d'
+          ? ex.solver_solve_3d(n, metricInt)
+          : ex.solver_solve_2d(n, metricInt);
+        const elapsedMs = +(performance.now() - t0).toFixed(3);
+
+        const meta = new Int32Array(ex.memory.buffer, metaPtr, 8);
+        if (meta[0] !== 0 || rc < 0) throw new Error('WASM_SOLVE_FAILED');
+        const outView = new Uint16Array(ex.memory.buffer, outPtr, meta[1]);
+        return {
+          ok: true,
+          engine: 'cpp-wasm-direct',
+          metric: metricInt === 1 ? 'mtm' : 'stm',
+          inputs: Array.from(outView),
+          totalStm: meta[2],
+          optimalStm: meta[3],
+          optimalMtm: meta[4],
+          nodes: meta[5],
+          elapsedMs
+        };
+      }
+
+      async function sendSolverRequest(payload) {
+        // Tier 1: Off-thread C++ WASM Web Worker
+        if (!solverWorkerFailed) {
           try {
-            w = ensureSolverWorker();
-          } catch (err) {
-            reject(err);
-            return;
+            return await new Promise((resolve, reject) => {
+              const w = ensureSolverWorker();
+              const id = ++solverReqSeq;
+              const timer = setTimeout(() => {
+                if (solverPending.has(id)) {
+                  solverPending.delete(id);
+                  solverWorkerFailed = true;
+                  try { w.terminate(); } catch (_) {}
+                  solverWorker = null;
+                  reject(new Error('WORKER_TIMEOUT'));
+                }
+              }, 2500);
+              solverPending.set(id, { resolve, reject, timer });
+              w.postMessage({ ...payload, id });
+            });
+          } catch (_) {
+            solverWorkerFailed = true;
           }
-          const id = ++solverReqSeq;
-          solverPending.set(id, { resolve, reject });
-          w.postMessage({ ...payload, id });
-        });
+        }
+
+        // Tier 2: Direct in-page C++ WASM (when Web Workers are restricted)
+        return runDirectWasmRequest(payload);
       }
 
       function warmupSolverIfSupported() {
@@ -7164,7 +8069,7 @@
         if (phase === 'REPLAY' && replayRun && replayRun.isSolver) {
           btnSolveOpt.classList.remove('hidden', 'is-solver');
           btnSolveOpt.classList.add('is-metric');
-          btnSolveOpt.textContent = replayRun.metric === 'mtm' ? 'MTM ⇄' : 'STM ⇄';
+          btnSolveOptTxt.textContent = replayRun.metric === 'mtm' ? 'MTM ⇄' : 'STM ⇄';
           btnSolveOpt.title = 'Switch between STM (single-tile) and MTM (multi-tile) optimal solutions';
           btnSolveOpt.disabled = solverBusy;
           return;
@@ -7177,10 +8082,10 @@
         btnSolveOpt.classList.remove('is-metric');
         btnSolveOpt.classList.add('is-solver');
         if (solverBusy) {
-          btnSolveOpt.textContent = '...';
+          btnSolveOptTxt.textContent = '...';
           btnSolveOpt.disabled = true;
         } else {
-          btnSolveOpt.textContent = phase === 'DONE' ? 'OPT' : 'SOLVE';
+          btnSolveOptTxt.textContent = phase === 'DONE' ? 'OPT' : 'SOLVE';
           btnSolveOpt.title = phase === 'DONE'
             ? 'Watch optimal C++ WASM solution for this scramble'
             : 'Watch optimal C++ WASM solution from current board';
@@ -7214,16 +8119,8 @@
         cube3d.clearAnimations();
         if (peekSolved3d) setPeekSolved3d(false);
 
-        if (!preReplayCtx) {
-          preReplayCtx = {
-            is3d: cfg.is3d,
-            size: cfg.size,
-            size3d: cfg.size3d,
-            mode: cfg.mode,
-            seed: currentSeed,
-            isPractice
-          };
-        }
+        // Watching a solver solution ALWAYS marks returning to this scramble as PRACTICE mode
+        capturePreReplayCtx(true);
 
         closeSheets();
         applyReplayStageContext(targetIs3d, targetN, 'std');
@@ -7242,6 +8139,7 @@
         finalDnf = false;
         pendingReplay = null;
         pendingReplaySaved = false;
+        pendingReplayAuto = false;
         phase = 'REPLAY';
 
         replayRun = {
@@ -7518,44 +8416,234 @@
         const bld = isBldMode(cfg.mode);
         const fp = getStorageFootprint();
 
-        const dimLabel = cfg.is3d ? `${cfg.size3d}×${cfg.size3d}×${cfg.size3d}` : `${cfg.size}×${cfg.size}`;
-        stSessionName.textContent = `${dimLabel} · ${MODE_META[cfg.mode].full}`;
+        stSessionName.textContent = formatActiveSessionBanner();
         stStorageInfo.textContent =
           `Active: ${st.total} solves · ${(fp.activeBytes / 1024).toFixed(2)} KB | All sessions: ${(fp.totalBytes / 1024).toFixed(2)} KB`;
 
-        // Build stats matrix cells
-        const cells = [
-          { k: 'PB Single', v: formatTime(st.pb, 3), cls: st.pb !== null ? 'amber' : '' },
-          { k: 'Best Ao5', v: formatAvgResult(st.bestAo5), cls: st.bestAo5 && st.bestAo5.dnf ? 'red' : '' },
-          { k: 'Curr Ao5', v: formatAvgResult(st.ao5), cls: st.ao5 && st.ao5.dnf ? 'red' : '' },
-          { k: 'Curr Ao12', v: formatAvgResult(st.ao12), cls: st.ao12 && st.ao12.dnf ? 'red' : '' },
-          { k: 'Valid Mean', v: formatTime(st.mean, 3), cls: '' },
-          { k: 'Avg STM', v: st.avgMoves !== null ? st.avgMoves.toFixed(1) : '--', cls: '' }
+        // 4-Column Session Stats Grid: STAT | TIME | MOVES | TPS
+        statsMatrix.innerHTML = '';
+        const frag = document.createDocumentFragment();
+
+        ['STAT', 'TIME', 'MOVES', 'TPS'].forEach((h) => {
+          const hd = document.createElement('div');
+          hd.className = 'sg-head';
+          hd.textContent = h;
+          frag.appendChild(hd);
+        });
+
+        const rows = [
+          {
+            label: 'PB',
+            kind: null,
+            time: { v: formatTime(st.pb, 3), cls: st.pb !== null ? 'amber' : 'muted' },
+            moves: { v: st.bestMoves !== null ? String(st.bestMoves) : '--', cls: st.bestMoves !== null ? 'amber' : 'muted' },
+            tps: { v: st.bestTps !== null ? st.bestTps.toFixed(2) : '--', cls: st.bestTps !== null ? 'amber' : 'muted' }
+          },
+          {
+            label: 'Ao5',
+            kind: 'curr_ao5',
+            hasData: Boolean(st.ao5),
+            time: { v: formatAvgResult(st.ao5), cls: st.ao5 ? (st.ao5.dnf ? 'red' : '') : 'muted' },
+            moves: { v: formatAvgNum(st.ao5Moves, 1), cls: st.ao5Moves ? (st.ao5Moves.dnf ? 'red' : '') : 'muted' },
+            tps: { v: formatAvgNum(st.ao5Tps, 2), cls: st.ao5Tps ? (st.ao5Tps.dnf ? 'red' : '') : 'muted' }
+          },
+          {
+            label: 'PB Ao5',
+            kind: 'best_ao5',
+            hasData: Boolean(st.bestAo5),
+            time: { v: formatAvgResult(st.bestAo5), cls: st.bestAo5 ? (st.bestAo5.dnf ? 'red' : 'amber') : 'muted' },
+            moves: { v: formatAvgNum(st.bestAo5Moves, 1), cls: st.bestAo5Moves ? (st.bestAo5Moves.dnf ? 'red' : 'amber') : 'muted' },
+            tps: { v: formatAvgNum(st.bestAo5Tps, 2), cls: st.bestAo5Tps ? (st.bestAo5Tps.dnf ? 'red' : 'amber') : 'muted' }
+          },
+          {
+            label: 'Ao12',
+            kind: 'curr_ao12',
+            hasData: Boolean(st.ao12),
+            time: { v: formatAvgResult(st.ao12), cls: st.ao12 ? (st.ao12.dnf ? 'red' : '') : 'muted' },
+            moves: { v: formatAvgNum(st.ao12Moves, 1), cls: st.ao12Moves ? (st.ao12Moves.dnf ? 'red' : '') : 'muted' },
+            tps: { v: formatAvgNum(st.ao12Tps, 2), cls: st.ao12Tps ? (st.ao12Tps.dnf ? 'red' : '') : 'muted' }
+          },
+          {
+            label: 'PB Ao12',
+            kind: 'best_ao12',
+            hasData: Boolean(st.bestAo12),
+            time: { v: formatAvgResult(st.bestAo12), cls: st.bestAo12 ? (st.bestAo12.dnf ? 'red' : 'amber') : 'muted' },
+            moves: { v: formatAvgNum(st.bestAo12Moves, 1), cls: st.bestAo12Moves ? (st.bestAo12Moves.dnf ? 'red' : 'amber') : 'muted' },
+            tps: { v: formatAvgNum(st.bestAo12Tps, 2), cls: st.bestAo12Tps ? (st.bestAo12Tps.dnf ? 'red' : 'amber') : 'muted' }
+          },
+          {
+            label: 'MEAN',
+            kind: null,
+            time: { v: formatTime(st.mean, 3), cls: st.mean !== null ? '' : 'muted' },
+            moves: { v: st.avgMoves !== null ? st.avgMoves.toFixed(1) : '--', cls: st.avgMoves !== null ? '' : 'muted' },
+            tps: { v: st.avgTps !== null ? st.avgTps.toFixed(2) : '--', cls: st.avgTps !== null ? '' : 'muted' }
+          }
         ];
 
+        rows.forEach((r, rIdx) => {
+          const isLast = rIdx === rows.length - 1;
+          const canTap = Boolean(r.kind && r.hasData);
+
+          const lbl = document.createElement(canTap ? 'button' : 'div');
+          if (canTap) lbl.type = 'button';
+          const lblSelected = canTap && activeAvgDetail && activeAvgDetail.kind === r.kind;
+          lbl.className = `sg-row-lbl${isLast ? ' no-bottom' : ''}${canTap ? ' sg-tap' : ''}${lblSelected ? ' is-selected' : ''}`;
+          if (canTap) {
+            lbl.dataset.avgKind = r.kind;
+            lbl.dataset.avgMetric = 'time';
+            lbl.style.borderTop = 'none';
+            lbl.style.borderLeft = 'none';
+            lbl.innerHTML = `<span>${r.label}</span><span class="sg-chev">${lblSelected ? '▾' : '▸'}</span>`;
+          } else {
+            lbl.textContent = r.label;
+          }
+          frag.appendChild(lbl);
+
+          ['time', 'moves', 'tps'].forEach((metric) => {
+            const cellData = r[metric];
+            const el = document.createElement(canTap ? 'button' : 'div');
+            if (canTap) {
+              el.type = 'button';
+              el.dataset.avgKind = r.kind;
+              el.dataset.avgMetric = metric;
+            }
+            const cellSelected = canTap && activeAvgDetail && activeAvgDetail.kind === r.kind && activeAvgDetail.metric === metric;
+            el.className = `sg-cell${cellData.cls ? ' ' + cellData.cls : ''}${isLast ? ' no-bottom' : ''}${canTap ? ' sg-tap' : ''}${cellSelected ? ' is-selected' : ''}`;
+            el.textContent = cellData.v;
+            frag.appendChild(el);
+          });
+        });
+
+        statsMatrix.appendChild(frag);
+
+        // Optional BLD Accuracy / Memo / Exec sub-strip
+        bldMatrix.classList.toggle('hidden-view', !bld);
         if (bld) {
-          cells.push(
+          bldMatrix.innerHTML = '';
+          const bCells = [
             { k: 'Accuracy', v: st.total > 0 ? `${st.valid}/${st.total} · ${st.accuracyPct}%` : '--', cls: st.accuracyPct >= 75 ? 'green' : '' },
             { k: 'Avg Memo', v: formatTime(st.avgMemo, 2), cls: '' },
             { k: 'Avg Exec', v: formatTime(st.avgExec, 2), cls: '' }
-          );
+          ];
+          bCells.forEach((c) => {
+            const el = document.createElement('div');
+            el.className = 'matrix-cell no-bottom';
+            el.innerHTML = `<div class="matrix-k">${c.k}</div><div class="matrix-v ${c.cls}">${c.v}</div>`;
+            bldMatrix.appendChild(el);
+          });
         }
 
-        statsMatrix.innerHTML = '';
-        const frag = document.createDocumentFragment();
-        const lastRowStart = cells.length - 3;
-        cells.forEach((c, idx) => {
-          const el = document.createElement('div');
-          el.className = idx >= lastRowStart ? 'matrix-cell no-bottom' : 'matrix-cell';
-          el.innerHTML = `<div class="matrix-k">${c.k}</div><div class="matrix-v ${c.cls}">${c.v}</div>`;
-          frag.appendChild(el);
-        });
-        statsMatrix.appendChild(frag);
+        renderAvgDetailBox(st);
 
         historyLabel.textContent = `Solve Log (${st.total})`;
         btnClearSession.disabled = st.total === 0;
 
         renderHistoryList(st.pb);
+      }
+
+      function renderAvgDetailBox(st) {
+        if (!activeAvgDetail) {
+          avgDetailBox.classList.remove('open');
+          return;
+        }
+        const { kind, metric } = activeAvgDetail;
+        const winSize = kind.includes('12') ? 12 : 5;
+        let winObj = null;
+        if (kind === 'curr_ao5') winObj = metric === 'moves' ? st.ao5Moves : (metric === 'tps' ? st.ao5Tps : st.ao5);
+        else if (kind === 'best_ao5') winObj = metric === 'moves' ? st.bestAo5Moves : (metric === 'tps' ? st.bestAo5Tps : st.bestAo5);
+        else if (kind === 'curr_ao12') winObj = metric === 'moves' ? st.ao12Moves : (metric === 'tps' ? st.ao12Tps : st.ao12);
+        else if (kind === 'best_ao12') winObj = metric === 'moves' ? st.bestAo12Moves : (metric === 'tps' ? st.bestAo12Tps : st.bestAo12);
+
+        if (!winObj || !Number.isInteger(winObj.startIdx) || winObj.startIdx + winSize > activeSolves.length) {
+          activeAvgDetail = null;
+          avgDetailBox.classList.remove('open');
+          return;
+        }
+
+        const startIdx = winObj.startIdx;
+        const slice = activeSolves.slice(startIdx, startIdx + winSize);
+        const bld = isBldMode(cfg.mode);
+        const sessId = getActiveSessionId();
+        const dropped = getWcaDroppedIndices(slice, metric, bld);
+
+        const kindLabel = kind === 'curr_ao5' ? 'CURRENT Ao5'
+          : (kind === 'best_ao5' ? 'BEST Ao5'
+            : (kind === 'curr_ao12' ? 'CURRENT Ao12' : 'BEST Ao12'));
+        const metricLabel = metric === 'moves' ? 'MOVES' : (metric === 'tps' ? 'TPS' : 'TIME');
+        const valText = winObj.dnf ? 'DNF' : (metric === 'time' ? formatTime(winObj.ms, 3) : winObj.val.toFixed(metric === 'moves' ? 1 : 2));
+
+        avgDetailTitle.textContent = `${kindLabel} (${metricLabel}) · ${valText}`;
+        avgDetailSub.textContent = `Solves #${startIdx + 1}–#${startIdx + winSize} · Best & worst dropped in ( )`;
+
+        avgDetailList.innerHTML = '';
+        const frag = document.createDocumentFragment();
+        slice.forEach((s, offset) => {
+          const absIdx = startIdx + offset;
+          const isBest = offset === dropped.bestIdx;
+          const isWorst = offset === dropped.worstIdx;
+          const isDrop = isBest || isWorst;
+          const rec = findReplayForSolve(s, sessId);
+          const tpsVal = getSolveTps(s, bld);
+
+          const row = document.createElement('div');
+          row.className = `avg-solve-row${s.dnf ? ' is-dnf' : ''}${isDrop ? ' is-dropped' : ''}`;
+
+          const idxEl = document.createElement('span');
+          idxEl.className = 'sr-idx';
+          idxEl.textContent = `${offset + 1}.`;
+
+          const timeEl = document.createElement('span');
+          timeEl.className = 'sr-time';
+          const rawTime = s.dnf ? `DNF (${formatTime(s.timeMs, 2)})` : formatTime(s.timeMs, 3);
+          timeEl.textContent = isDrop ? `(${rawTime})` : rawTime;
+          if (isBest || isWorst) {
+            const dt = document.createElement('span');
+            dt.className = 'avg-drop-tag';
+            dt.textContent = isBest ? 'BEST' : 'WORST';
+            timeEl.appendChild(dt);
+          }
+
+          const mvEl = document.createElement('span');
+          mvEl.className = 'sr-sub';
+          mvEl.textContent = `${s.moves}m`;
+
+          const tpsEl = document.createElement('span');
+          tpsEl.className = 'sr-sub';
+          tpsEl.textContent = tpsVal !== null ? `${tpsVal.toFixed(2)}` : '--';
+
+          const acts = document.createElement('span');
+          acts.className = 'sr-actions';
+
+          if (rec) {
+            const watchBtn = document.createElement('button');
+            watchBtn.type = 'button';
+            watchBtn.className = 'row-icon-btn play';
+            watchBtn.dataset.watchSolveIdx = String(absIdx);
+            watchBtn.title = `Watch replay of solve #${absIdx + 1}`;
+            watchBtn.setAttribute('aria-label', `Watch replay of solve #${absIdx + 1}`);
+            watchBtn.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>';
+            acts.appendChild(watchBtn);
+          }
+
+          const pracBtn = document.createElement('button');
+          pracBtn.type = 'button';
+          pracBtn.className = 'row-icon-btn';
+          pracBtn.dataset.replayIdx = String(absIdx);
+          pracBtn.title = `Practice scramble #${absIdx + 1}`;
+          pracBtn.setAttribute('aria-label', `Practice solve #${absIdx + 1}`);
+          pracBtn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><polyline points="3 3 3 8 8 8"></polyline></svg>';
+          acts.appendChild(pracBtn);
+
+          row.appendChild(idxEl);
+          row.appendChild(timeEl);
+          row.appendChild(mvEl);
+          row.appendChild(tpsEl);
+          row.appendChild(acts);
+          frag.appendChild(row);
+        });
+
+        avgDetailList.appendChild(frag);
+        avgDetailBox.classList.add('open');
       }
 
       function renderHistoryList(pbTime) {
@@ -7570,12 +8658,14 @@
         }
 
         const bld = isBldMode(cfg.mode);
+        const sessId = getActiveSessionId();
         const startIdx = Math.max(0, total - historyLimit);
         const frag = document.createDocumentFragment();
 
         for (let i = total - 1; i >= startIdx; i--) {
           const s = activeSolves[i];
           const isPb = !s.dnf && pbTime !== null && s.timeMs === pbTime;
+          const savedRec = findReplayForSolve(s, sessId);
 
           const row = document.createElement('div');
           row.className = `solve-row${isPb ? ' is-pb' : ''}${s.dnf ? ' is-dnf' : ''}`;
@@ -7606,6 +8696,17 @@
 
           const actions = document.createElement('span');
           actions.className = 'sr-actions';
+
+          if (savedRec) {
+            const watchBtn = document.createElement('button');
+            watchBtn.type = 'button';
+            watchBtn.className = 'row-icon-btn play';
+            watchBtn.dataset.watchSolveIdx = String(i);
+            watchBtn.title = 'Watch saved replay';
+            watchBtn.setAttribute('aria-label', `Watch replay of solve #${i + 1}`);
+            watchBtn.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>';
+            actions.appendChild(watchBtn);
+          }
 
           const replayBtn = document.createElement('button');
           replayBtn.type = 'button';
@@ -8326,6 +9427,15 @@
         btnOpenReplays.blur();
       });
 
+      repScopeSeg.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-repscope]');
+        if (!b) return;
+        replaysScope = b.dataset.repscope;
+        resetClearReplaysConfirm();
+        renderReplaysSheet();
+        b.blur();
+      });
+
       replaysWrap.addEventListener('click', (e) => {
         const delBtn = e.target.closest('[data-del-replay-id]');
         if (delBtn) {
@@ -8334,14 +9444,37 @@
           const idx = savedReplays.findIndex((r) => r.id === id);
           if (idx >= 0) {
             savedReplays.splice(idx, 1);
+            expandedReplayIds.delete(id);
             saveReplaysToStorage();
             if (pendingReplay && pendingReplay.id === id) {
               pendingReplaySaved = false;
+              pendingReplayAuto = false;
               updateSaveReplayBtn();
             }
             updateReplaysPill();
             renderReplaysSheet();
           }
+          return;
+        }
+
+        const subWatch = e.target.closest('[data-watch-bundle-id]');
+        if (subWatch) {
+          e.stopPropagation();
+          const bId = subWatch.dataset.watchBundleId;
+          const itemIdx = Number(subWatch.dataset.watchItemIdx);
+          const bundle = savedReplays.find((r) => r.id === bId);
+          if (bundle && Array.isArray(bundle.items) && bundle.items[itemIdx] && bundle.items[itemIdx].rec) {
+            startSavedReplay(bundle.items[itemIdx]);
+          }
+          return;
+        }
+
+        const toggleBundle = e.target.closest('[data-toggle-bundle-id]');
+        if (toggleBundle) {
+          const bId = toggleBundle.dataset.toggleBundleId;
+          if (expandedReplayIds.has(bId)) expandedReplayIds.delete(bId);
+          else expandedReplayIds.add(bId);
+          renderReplaysSheet();
           return;
         }
 
@@ -8354,17 +9487,24 @@
       });
 
       btnClearReplays.addEventListener('click', () => {
-        if (savedReplays.length === 0) return;
+        const visible = getVisibleReplays(replaysScope);
+        if (visible.length === 0) return;
         if (!confirmingClearReplays) {
           confirmingClearReplays = true;
           btnClearReplays.classList.add('confirming');
           btnClearReplays.textContent = 'Confirm Clear';
           clearReplaysTimer = setTimeout(resetClearReplaysConfirm, 3500);
         } else {
-          savedReplays = [];
+          if (replaysScope === 'all') {
+            savedReplays = [];
+          } else {
+            const sessId = getActiveSessionId();
+            savedReplays = savedReplays.filter((r) => getReplaySessionId(r) !== sessId);
+          }
           saveReplaysToStorage();
-          if (pendingReplay) {
+          if (pendingReplay && !savedReplays.some((r) => r.id === pendingReplay.id)) {
             pendingReplaySaved = false;
+            pendingReplayAuto = false;
             updateSaveReplayBtn();
           }
           resetClearReplaysConfirm();
@@ -8389,18 +9529,77 @@
         b.blur();
       });
 
-      const openStatsAction = () => {
+      const openStatsAction = (focusAvgKind = null) => {
+        if (focusAvgKind) {
+          const st = computeSessionStats();
+          const hasData = (focusAvgKind === 'curr_ao5' && Boolean(st.ao5)) ||
+            (focusAvgKind === 'curr_ao12' && Boolean(st.ao12));
+          activeAvgDetail = hasData ? { kind: focusAvgKind, metric: 'time' } : null;
+        }
         renderStatsSheet();
         openSheet(statsSheet);
       };
 
-      btnOpenStats.addEventListener('click', openStatsAction);
-      statsBar.addEventListener('click', openStatsAction);
+      btnOpenStats.addEventListener('click', () => openStatsAction(null));
+      statsBar.addEventListener('click', (e) => {
+        const avgCell = e.target.closest('[data-bar-avg]');
+        openStatsAction(avgCell ? avgCell.dataset.barAvg : null);
+      });
       statsBar.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
-          openStatsAction();
+          openStatsAction(null);
         }
+      });
+
+      statsMatrix.addEventListener('click', (e) => {
+        const tap = e.target.closest('[data-avg-kind]');
+        if (!tap) return;
+        const kind = tap.dataset.avgKind;
+        const metric = tap.dataset.avgMetric || 'time';
+        if (activeAvgDetail && activeAvgDetail.kind === kind && activeAvgDetail.metric === metric) {
+          activeAvgDetail = null;
+        } else {
+          activeAvgDetail = { kind, metric };
+        }
+        renderStatsSheet();
+        tap.blur();
+      });
+
+      btnCloseAvgDetail.addEventListener('click', () => {
+        activeAvgDetail = null;
+        renderStatsSheet();
+        btnCloseAvgDetail.blur();
+      });
+
+      function handleSolveActionClick(e) {
+        const watchBtn = e.target.closest('[data-watch-solve-idx]');
+        if (watchBtn) {
+          const idx = Number(watchBtn.dataset.watchSolveIdx);
+          const solve = activeSolves[idx];
+          if (solve) {
+            const rec = findReplayForSolve(solve, getActiveSessionId());
+            if (rec) startSavedReplay(rec);
+          }
+          return true;
+        }
+
+        const repBtn = e.target.closest('[data-replay-idx]');
+        if (repBtn) {
+          const idx = Number(repBtn.dataset.replayIdx);
+          const rec = activeSolves[idx];
+          if (rec) {
+            closeSheets();
+            if (phase === 'REPLAY') exitReplayPlayback();
+            loadScrambleState(rec.seed, true);
+          }
+          return true;
+        }
+        return false;
+      }
+
+      avgDetailList.addEventListener('click', (e) => {
+        handleSolveActionClick(e);
       });
 
       scrim.addEventListener('click', closeSheets);
@@ -8546,19 +9745,9 @@
       btnLockRot3d.addEventListener('click', () => toggleLockRot3d(btnLockRot3d));
       togLockRot3d.addEventListener('click', () => toggleLockRot3d(null));
 
-      // History row actions (Replay from seed / Delete)
+      // History row actions (Watch replay / Practice from seed / Delete)
       historyWrap.addEventListener('click', (e) => {
-        const repBtn = e.target.closest('[data-replay-idx]');
-        if (repBtn) {
-          const idx = Number(repBtn.dataset.replayIdx);
-          const rec = activeSolves[idx];
-          if (rec) {
-            closeSheets();
-            if (phase === 'REPLAY') exitReplayPlayback();
-            loadScrambleState(rec.seed, true);
-          }
-          return;
-        }
+        if (handleSolveActionClick(e)) return;
 
         const delBtn = e.target.closest('[data-del-idx]');
         if (delBtn) {
@@ -8582,7 +9771,9 @@
           clearTimer = setTimeout(resetClearConfirm, 3500);
         } else {
           activeSolves = [];
+          activeAvgDetail = null;
           saveActiveSession();
+          saveRoll12(getActiveSessionId(), []);
           resetClearConfirm();
           updateHeaderAndStatsBar();
           renderStatsSheet();
