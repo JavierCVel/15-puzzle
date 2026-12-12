@@ -416,6 +416,24 @@
       cursor: default;
     }
 
+    .status-action.is-solver {
+      background: var(--bg-control);
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+
+    .status-action.is-solver:active {
+      background: var(--btn-stark-bg);
+      color: var(--btn-stark-ink);
+      border-color: var(--btn-stark-bg);
+    }
+
+    .status-action.is-metric {
+      background: var(--bg-control);
+      color: var(--sig-amber);
+      border-color: var(--sig-amber);
+    }
+
     .status-action.hidden {
       display: none;
     }
@@ -2409,6 +2427,7 @@
         <div class="stopwatch-top">
           <div id="timerReadout" class="timer-readout">0.000</div>
           <div class="status-group">
+            <button id="btnSolveOpt" class="status-action is-solver hidden" type="button" title="Watch C++ WASM optimal solution" aria-label="Solve puzzle optimally">SOLVE</button>
             <button id="btnSaveReplay" class="status-action hidden" type="button" title="Save timestamped replay of this solve" aria-label="Save replay">SAVE REC</button>
             <span id="practiceTag" class="status-tag hidden">PRACTICE</span>
             <span id="statusTag" class="status-tag">READY</span>
@@ -3262,6 +3281,16 @@
       let clearReplaysTimer = null;
       let confirmingClearReplays = false;
 
+      // C++ WebAssembly Solver Web Worker state (Phase 1: 3x3 STM/MTM optimal)
+      let solverWorker = null;
+      let solverReqSeq = 0;
+      const solverPending = new Map();
+      let solverMetric = 'stm';     // 'stm' | 'mtm'
+      let solverBusy = false;
+      let doneOptStm = null;
+      let doneOptMtm = null;
+      let doneOptReqToken = 0;
+
       // Lazily unlocked Web Audio context
       let audioCtx = null;
 
@@ -3280,6 +3309,7 @@
 
       const stopwatchPanel = document.getElementById('stopwatchPanel');
       const timerReadout = document.getElementById('timerReadout');
+      const btnSolveOpt = document.getElementById('btnSolveOpt');
       const btnSaveReplay = document.getElementById('btnSaveReplay');
       const practiceTag = document.getElementById('practiceTag');
       const statusTag = document.getElementById('statusTag');
@@ -6168,9 +6198,10 @@
       }
 
       function renderLiveTelemetry(elapsedMs) {
+        const optSuffix = (phase === 'DONE' && doneOptStm !== null) ? ` (OPT ${doneOptStm})` : '';
         if (!isBldMode(cfg.mode)) {
           const tps = elapsedMs >= 20 ? (moves / (elapsedMs / 1000)).toFixed(2) : '0.00';
-          telemetryLine.innerHTML = `STM <strong>${moves}</strong><span class="sep">&middot;</span><strong>${tps}</strong> TPS`;
+          telemetryLine.innerHTML = `STM <strong>${moves}</strong>${optSuffix}<span class="sep">&middot;</span><strong>${tps}</strong> TPS`;
         } else {
           if (phase === 'BLD_READY') {
             telemetryLine.innerHTML = `MEMO <strong>0.00</strong><span class="sep">&middot;</span>EXEC <strong>0.00</strong><span class="sep">&middot;</span><strong>0</strong> STM`;
@@ -6182,7 +6213,7 @@
           } else if (phase === 'DONE') {
             const execFinal = Math.max(0, finalTotalMs - memoMs);
             const tps = execFinal > 0 ? (moves / (execFinal / 1000)).toFixed(2) : '0.00';
-            telemetryLine.innerHTML = `MEMO <strong>${formatTime(memoMs, 2)}</strong><span class="sep">&middot;</span>EXEC <strong>${formatTime(execFinal, 2)}</strong><span class="sep">&middot;</span><strong>${moves}</strong> STM<span class="sep">&middot;</span><strong>${tps}</strong> TPS`;
+            telemetryLine.innerHTML = `MEMO <strong>${formatTime(memoMs, 2)}</strong><span class="sep">&middot;</span>EXEC <strong>${formatTime(execFinal, 2)}</strong><span class="sep">&middot;</span><strong>${moves}</strong>${optSuffix} STM<span class="sep">&middot;</span><strong>${tps}</strong> TPS`;
           }
         }
       }
@@ -6429,6 +6460,8 @@
             setVisualState('st-solved', 'SOLVED', 'sig-green');
           }
           updateSaveReplayBtn();
+          updateSolverUI();
+          fetchPostSolveOptimal();
           renderControls();
           return;
         }
@@ -6458,6 +6491,8 @@
         }
 
         updateSaveReplayBtn();
+        updateSolverUI();
+        fetchPostSolveOptimal();
         renderControls();
       }
 
@@ -6478,6 +6513,9 @@
         liveInputs = [];
         pendingReplay = null;
         pendingReplaySaved = false;
+        doneOptStm = null;
+        doneOptMtm = null;
+        doneOptReqToken++;
 
         if (cfg.is3d) {
           board3d = generateScramble3DFromSeed(currentSeed);
@@ -6500,6 +6538,7 @@
         timerReadout.textContent = '0.000';
         setVisualState('', 'READY', '');
         updateSaveReplayBtn();
+        updateSolverUI();
         renderLiveTelemetry(0);
         updateBoardMasking();
         renderBoard();
@@ -6561,6 +6600,7 @@
         applyConfigUI();
         updateHeaderAndStatsBar();
         startNewScramble();
+        warmupSolverIfSupported();
         layoutActiveStage();
       }
 
@@ -6816,9 +6856,16 @@
       function renderReplayTelemetry() {
         if (!replayRun) return;
         const rec = replayRun.rec;
+        const dimTxt = rec.is3d ? `${rec.n}×${rec.n}×${rec.n}` : `${rec.n}×${rec.n}`;
+        if (replayRun.isSolver) {
+          timerReadout.textContent = `${replayRun.idx}/${replayRun.inputs.length}`;
+          const mTag = replayRun.metric === 'mtm' ? 'MTM' : 'STM';
+          const msTxt = replayRun.solveMs != null ? `${replayRun.solveMs.toFixed(1)}ms` : 'WASM';
+          telemetryLine.innerHTML = `<strong>${dimTxt} ${mTag}</strong><span class="sep">&middot;</span><strong>${moves}</strong>/${replayRun.totalStm} STM<span class="sep">&middot;</span>${msTxt}<span class="sep">&middot;</span><strong>${replaySpeed}×</strong>`;
+          return;
+        }
         const shownMs = Math.min(rec.timeMs, Math.max(0, replayRun.elapsedMs));
         timerReadout.textContent = formatTime(shownMs, 3);
-        const dimTxt = rec.is3d ? `${rec.n}×${rec.n}×${rec.n}` : `${rec.n}×${rec.n}`;
         telemetryLine.innerHTML = `<strong>${dimTxt}</strong><span class="sep">&middot;</span>${replayRun.idx}/${replayRun.inputs.length} IN<span class="sep">&middot;</span><strong>${moves}</strong> STM<span class="sep">&middot;</span><strong>${replaySpeed}×</strong>`;
       }
 
@@ -6853,6 +6900,23 @@
         }
       }
 
+      function finishReplayRun() {
+        if (!replayRun) return;
+        const rec = replayRun.rec;
+        replayRun.elapsedMs = rec.timeMs;
+        replayRun.finished = true;
+        replayRun.paused = true;
+        replayRafId = null;
+        renderReplayTelemetry();
+        if (replayRun.isSolver) {
+          setVisualState('st-solved', 'OPT SOLVED', 'sig-green');
+        } else {
+          setVisualState(rec.dnf ? 'st-dnf' : 'st-solved', rec.dnf ? 'REPLAY DNF' : 'REPLAY END', rec.dnf ? 'sig-red' : 'sig-green');
+        }
+        playFinishTone(rec.dnf);
+        renderControls();
+      }
+
       function replayTick(now) {
         if (phase !== 'REPLAY' || !replayRun || replayRun.paused || replayRun.finished) {
           replayRafId = null;
@@ -6869,19 +6933,27 @@
 
         const rec = replayRun.rec;
         if (replayRun.idx >= replayRun.inputs.length && replayRun.elapsedMs >= rec.timeMs) {
-          replayRun.elapsedMs = rec.timeMs;
-          replayRun.finished = true;
-          replayRun.paused = true;
-          replayRafId = null;
-          renderReplayTelemetry();
-          setVisualState(rec.dnf ? 'st-dnf' : 'st-solved', rec.dnf ? 'REPLAY DNF' : 'REPLAY END', rec.dnf ? 'sig-red' : 'sig-green');
-          playFinishTone(rec.dnf);
-          renderControls();
+          finishReplayRun();
           return;
         }
 
         renderReplayTelemetry();
         replayRafId = requestAnimationFrame(replayTick);
+      }
+
+      function stepReplayOnce() {
+        if (phase !== 'REPLAY' || !replayRun || replayRun.finished) return;
+        if (replayRun.idx < replayRun.inputs.length) {
+          const [tMs, cellIdx] = replayRun.inputs[replayRun.idx];
+          applyReplayInput(cellIdx);
+          replayRun.idx++;
+          replayRun.elapsedMs = tMs;
+        }
+        if (replayRun.idx >= replayRun.inputs.length) {
+          finishReplayRun();
+        } else {
+          renderReplayTelemetry();
+        }
       }
 
       function startSavedReplay(rec) {
@@ -6941,10 +7013,12 @@
           elapsedMs: startOffsetMs,
           lastFrameTs: performance.now(),
           paused: false,
-          finished: false
+          finished: false,
+          isSolver: false
         };
 
         updateSaveReplayBtn();
+        updateSolverUI();
         setVisualState('st-replay', 'REPLAY', 'sig-amber');
         updateBoardMasking();
         renderBoard();
@@ -6955,6 +7029,20 @@
 
       function restartSavedReplay() {
         if (!replayRun) return;
+        if (replayRun.isSolver) {
+          startSolverPlaybackRun(
+            replayRun.startBoard,
+            replayRun.rawInputs,
+            replayRun.metric,
+            replayRun.rec.is3d,
+            replayRun.rec.n,
+            replayRun.totalStm,
+            replayRun.optimalStm,
+            replayRun.optimalMtm,
+            replayRun.solveMs
+          );
+          return;
+        }
         startSavedReplay(replayRun.rec);
       }
 
@@ -6970,7 +7058,7 @@
           setVisualState('st-replay', 'PAUSED', 'sig-amber');
         } else {
           replayRun.lastFrameTs = performance.now();
-          setVisualState('st-replay', 'REPLAY', 'sig-amber');
+          setVisualState('st-replay', replayRun.isSolver ? 'SOLVER' : 'REPLAY', 'sig-amber');
           replayRafId = requestAnimationFrame(replayTick);
         }
         renderControls();
@@ -7017,6 +7105,215 @@
           layoutActiveStage();
         } else {
           loadScrambleState(randomSeed32(), false);
+        }
+      }
+
+      /* =======================================================================
+         C++ WEBASSEMBLY SOLVER WORKER CLIENT (PHASE 1: 3x3 STM/MTM OPTIMAL)
+         ======================================================================= */
+      function isSolverSupported(is3d = cfg.is3d, n = is3d ? cfg.size3d : cfg.size) {
+        return !is3d && n === 3;
+      }
+
+      function ensureSolverWorker() {
+        if (solverWorker) return solverWorker;
+        if (typeof Worker === 'undefined') {
+          throw new Error('Web Workers unavailable');
+        }
+        const w = new Worker('./solver/solver.worker.js');
+        w.onmessage = (e) => {
+          const data = e.data || {};
+          const entry = solverPending.get(data.id);
+          if (!entry) return;
+          solverPending.delete(data.id);
+          if (data.ok) entry.resolve(data);
+          else entry.reject(new Error(data.error || 'SOLVER_ERROR'));
+        };
+        w.onerror = () => {
+          for (const [, entry] of solverPending) {
+            entry.reject(new Error('SOLVER_WORKER_ERROR'));
+          }
+          solverPending.clear();
+          solverWorker = null;
+        };
+        solverWorker = w;
+        return w;
+      }
+
+      function sendSolverRequest(payload) {
+        return new Promise((resolve, reject) => {
+          let w;
+          try {
+            w = ensureSolverWorker();
+          } catch (err) {
+            reject(err);
+            return;
+          }
+          const id = ++solverReqSeq;
+          solverPending.set(id, { resolve, reject });
+          w.postMessage({ ...payload, id });
+        });
+      }
+
+      function warmupSolverIfSupported() {
+        if (!isSolverSupported()) return;
+        sendSolverRequest({ type: 'warmup', puzzle: '3x3' }).catch(() => {});
+      }
+
+      function updateSolverUI() {
+        if (phase === 'REPLAY' && replayRun && replayRun.isSolver) {
+          btnSolveOpt.classList.remove('hidden', 'is-solver');
+          btnSolveOpt.classList.add('is-metric');
+          btnSolveOpt.textContent = replayRun.metric === 'mtm' ? 'MTM ⇄' : 'STM ⇄';
+          btnSolveOpt.title = 'Switch between STM (single-tile) and MTM (multi-tile) optimal solutions';
+          btnSolveOpt.disabled = solverBusy;
+          return;
+        }
+
+        const show = isSolverSupported() && (phase === 'STD_READY' || phase === 'STD_SOLVING' || phase === 'DONE');
+        btnSolveOpt.classList.toggle('hidden', !show);
+        if (!show) return;
+
+        btnSolveOpt.classList.remove('is-metric');
+        btnSolveOpt.classList.add('is-solver');
+        if (solverBusy) {
+          btnSolveOpt.textContent = '...';
+          btnSolveOpt.disabled = true;
+        } else {
+          btnSolveOpt.textContent = phase === 'DONE' ? 'OPT' : 'SOLVE';
+          btnSolveOpt.title = phase === 'DONE'
+            ? 'Watch optimal C++ WASM solution for this scramble'
+            : 'Watch optimal C++ WASM solution from current board';
+          btnSolveOpt.disabled = false;
+        }
+      }
+
+      function fetchPostSolveOptimal() {
+        if (!isSolverSupported()) return;
+        const tok = ++doneOptReqToken;
+        const startBoard = generateScrambleFromSeed(cfg.size, currentSeed);
+        sendSolverRequest({
+          type: 'solve2d',
+          n: cfg.size,
+          board: startBoard,
+          metric: 'stm'
+        }).then((res) => {
+          if (tok !== doneOptReqToken || phase !== 'DONE') return;
+          doneOptStm = res.optimalStm;
+          doneOptMtm = res.optimalMtm;
+          renderLiveTelemetry(finalTotalMs);
+        }).catch(() => {});
+      }
+
+      function startSolverPlaybackRun(startBoard, rawInputs, metric, targetIs3d, targetN, totalStm, optimalStm, optimalMtm, solveMs) {
+        stopRaf();
+        stopReplayRaf();
+        activePointers.clear();
+        ignoredPointers.clear();
+        layerLastCellKey.clear();
+        cube3d.clearAnimations();
+        if (peekSolved3d) setPeekSolved3d(false);
+
+        if (!preReplayCtx) {
+          preReplayCtx = {
+            is3d: cfg.is3d,
+            size: cfg.size,
+            size3d: cfg.size3d,
+            mode: cfg.mode,
+            seed: currentSeed,
+            isPractice
+          };
+        }
+
+        closeSheets();
+        applyReplayStageContext(targetIs3d, targetN, 'std');
+
+        if (targetIs3d) {
+          board3d = startBoard.slice();
+        } else {
+          board = startBoard.slice();
+        }
+
+        const STEP_MS = 240;
+        const timedInputs = rawInputs.map((cellIdx, i) => [i * STEP_MS, cellIdx]);
+        const totalDuration = rawInputs.length > 0 ? ((rawInputs.length - 1) * STEP_MS + 120) : 0;
+
+        moves = 0;
+        finalDnf = false;
+        pendingReplay = null;
+        pendingReplaySaved = false;
+        phase = 'REPLAY';
+
+        replayRun = {
+          rec: {
+            is3d: targetIs3d,
+            n: targetN,
+            mode: 'std',
+            timeMs: totalDuration,
+            dnf: false
+          },
+          inputs: timedInputs,
+          rawInputs: rawInputs.slice(),
+          startBoard: startBoard.slice(),
+          metric,
+          totalStm,
+          optimalStm,
+          optimalMtm,
+          solveMs,
+          idx: 0,
+          elapsedMs: -300,
+          lastFrameTs: performance.now(),
+          paused: false,
+          finished: rawInputs.length === 0,
+          isSolver: true
+        };
+
+        updateSaveReplayBtn();
+        updateSolverUI();
+        setVisualState(replayRun.finished ? 'st-solved' : 'st-replay', replayRun.finished ? 'OPT SOLVED' : 'SOLVER', replayRun.finished ? 'sig-green' : 'sig-amber');
+        updateBoardMasking();
+        renderBoard();
+        renderReplayTelemetry();
+        renderControls();
+        if (!replayRun.finished) {
+          replayRafId = requestAnimationFrame(replayTick);
+        }
+      }
+
+      async function triggerSolverPlayback(customStartBoard, metric) {
+        if (solverBusy) return;
+        const targetIs3d = replayRun && replayRun.isSolver ? replayRun.rec.is3d : cfg.is3d;
+        const targetN = replayRun && replayRun.isSolver ? replayRun.rec.n : (targetIs3d ? cfg.size3d : cfg.size);
+        if (!isSolverSupported(targetIs3d, targetN)) return;
+
+        const sourceBoard = customStartBoard
+          ? customStartBoard.slice()
+          : (phase === 'DONE' ? generateScrambleFromSeed(targetN, currentSeed) : board.slice());
+
+        solverBusy = true;
+        updateSolverUI();
+        try {
+          const res = await sendSolverRequest({
+            type: targetIs3d ? 'solve3d' : 'solve2d',
+            n: targetN,
+            board: sourceBoard,
+            metric
+          });
+          solverBusy = false;
+          startSolverPlaybackRun(
+            sourceBoard,
+            res.inputs,
+            res.metric,
+            targetIs3d,
+            targetN,
+            res.totalStm,
+            res.optimalStm,
+            res.optimalMtm,
+            res.elapsedMs
+          );
+        } catch (_) {
+          solverBusy = false;
+          updateSolverUI();
         }
       }
 
@@ -7914,7 +8211,15 @@
           }
         }
 
-        if (phase === 'BLD_READY' || phase === 'DONE' || phase === 'REPLAY') return;
+        if (phase === 'REPLAY') {
+          if (replayRun && replayRun.paused && !replayRun.finished && (k === 'ArrowRight' || k === 'd' || k === 'D')) {
+            e.preventDefault();
+            stepReplayOnce();
+          }
+          return;
+        }
+
+        if (phase === 'BLD_READY' || phase === 'DONE') return;
 
         const dir = cfg.kbDir === 'blank' ? -1 : 1;
 
@@ -7999,6 +8304,16 @@
         resetClearConfirm();
         resetClearReplaysConfirm();
       }
+
+      btnSolveOpt.addEventListener('click', () => {
+        if (phase === 'REPLAY' && replayRun && replayRun.isSolver) {
+          solverMetric = replayRun.metric === 'mtm' ? 'stm' : 'mtm';
+          triggerSolverPlayback(replayRun.startBoard, solverMetric);
+        } else {
+          triggerSolverPlayback(null, solverMetric);
+        }
+        btnSolveOpt.blur();
+      });
 
       btnSaveReplay.addEventListener('click', () => {
         savePendingReplay();
@@ -8317,6 +8632,7 @@
       applyConfigUI();
       updateHeaderAndStatsBar();
       startNewScramble();
+      warmupSolverIfSupported();
       layoutActiveStage();
       initPwaAssets();
       initServiceWorker();

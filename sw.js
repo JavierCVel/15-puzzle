@@ -1,7 +1,9 @@
-const CACHE_NAME = 'puzzle-cache-v8';
+const CACHE_NAME = 'puzzle-cache-v9';
 const ASSETS = [
   './',
-  './index.html'
+  './index.html',
+  './solver/solver.worker.js',
+  './solver/solver.wasm'
 ];
 
 self.addEventListener('install', (event) => {

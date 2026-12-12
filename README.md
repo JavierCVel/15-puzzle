@@ -78,66 +78,66 @@ Right now, the entire app lives in [`index.html`](index.html) + [`sw.js`](sw.js)
 - **When does pure main-thread JS become a bottleneck?**
   1. **Heavy search algorithms (Solvers):** Optimal `4×4` (15-puzzle) IDA* search or multi-step `3×3×3` / `N×N` search evaluates millions of nodes per second. Running that on the main thread freezes touch/rendering, and JS incurs GC/boxing overhead compared to tight C++ bit-packed loops.
   2. **Code organization:** Once solver engines and workers are introduced, keeping heavy compute in separate modules (or a compiled `.wasm` binary) keeps the app clean and maintainable.
-- **Recommended Hybrid Architecture:**
-  Keep the fast, lightweight UI in HTML/JS, and run compute-heavy solvers inside a **Web Worker (`solver.worker.js`)** backed by **C++ compiled to WebAssembly (`solver.wasm`)** via Emscripten. Static hosting (GitHub Pages) and the PWA Service Worker (`sw.js`) serve and cache `.wasm` files seamlessly for 100% offline execution.
+- **Hybrid Architecture (Implemented in Phase 1):**
+  The UI remains a fast, lightweight `index.html`, while compute-heavy solvers run inside a **Web Worker (`solver/solver.worker.js`)** backed by freestanding **C++17 compiled directly to WebAssembly (`solver/solver.wasm`, ~6.1 KB, zero JS glue)** via `clang++ --target=wasm32 -O3 -nostdlib`. Static hosting (GitHub Pages) and [`sw.js`](sw.js) serve and cache `.wasm` seamlessly for 100% offline PWA execution.
 
 ---
 
-## Pending Features & Solver Roadmap
+## Solver Status & Pending Roadmap
 
-### 1. Puzzle Solver Suite (C++ → WebAssembly + Web Worker)
+### 1. Puzzle Solver Suite (C++17 → WebAssembly + Web Worker)
 
-#### Phase 1 — Infrastructure & `3×3` (8-Puzzle) Optimal Solver
-- **Goal:** Establish the clean C++ → WASM + Web Worker pipeline and prove end-to-end UI integration on `3×3` first.
+#### Phase 1 — Infrastructure & `3×3` (8-Puzzle) Optimal Solver ✅ Completed
+- **C++ WASM Core:** Freestanding C++17 compiled with `clang++ --target=wasm32 -O3 -mbulk-memory -nostdlib` (`solver/solver.wasm`, ~6.1 KB) running off-thread in `solver/solver.worker.js` and cached offline by `sw.js`.
 - **Algorithm (`3×3`):**
-  - State space is only `9! / 2 = 181,440` reachable states (diameter: `31` STM / `24` MTM).
-  - **Bidirectional BFS** (or **IDA\* + Manhattan Distance + Linear Conflict**) finds guaranteed optimal solutions in **< 1–2 ms** with near-zero memory.
-  - Support both move metrics cleanly:
-    - **STM (Single-Tile Moves):** adjacent 1-tile moves (matches WCA/standard 8-puzzle metrics).
-    - **MTM (Multi-Tile / Row-Col Slides):** sliding 1 or 2 tiles in a single tap (matches how players solve in this app).
-- **App Integration:**
-  - Add a **Solve / Hint / Inspect Optimal** trigger (non-intrusive, e.g., inside the post-solve flow or a practice-only tool so official timed solves stay fair!).
-  - Feed the returned move sequence directly into the **existing Replay Playback Engine** so users can watch the solver execute step-by-step on the live board, or compare their solve's `STM` against optimal `STM`!
+  - Precomputes exact complete BFS distance tables over all `181,440` reachable states (`maxSTM = 31`, `maxMTM = 24`) once in ~77 ms inside the background worker.
+  - Every `3×3` query returns guaranteed optimal solutions in **< 0.5 ms** (~4.5 µs native C++) for both **STM** (Single-Tile Moves, tie-broken by minimal MTM) and **MTM** (Multi-Tile Row/Col Slides, tie-broken by minimal STM).
+- **App Integration (0px Extra Vertical Height):**
+  - `SOLVE` button inside `#stopwatchPanel` on `3×3` launches live Solver Playback (with instant `STM ⇄ MTM` toggle, `0.5×/1×/2×` speed, pause + `ArrowRight` single-step, and strict fairness — never logs fake session times).
+  - Post-solve background lookup appends `(OPT X)` inline next to `STM` and offers a 1-tap `OPT` button to watch the optimal solution for the scramble you just solved.
+- **Rebuilding & Native Verification:**
+  ```bash
+  ./solver/build.sh --test
+  ```
 
-#### Phase 2 — `2×2×2` (3D 7-Puzzle) Optimal Solver
+#### Phase 2 — `2×2×2` (3D 7-Puzzle) Optimal Solver (Pending)
 - **State space:** Only `8! / 2 = 20,160` reachable states.
-- **Algorithm:** Exact **BFS / Bidirectional BFS** in C++ WASM solves any `2×2×2` scramble optimally in **< 1 ms** (3D axes `X`, `Y`, `Z`).
-- Reuses the exact same 3D replay animation pipeline.
+- **Algorithm:** Exact **BFS** in C++ WASM (`solver_3d.hpp`) solves any `2×2×2` scramble optimally in **< 1 ms** across 3D axes (`X`, `Y`, `Z`), reusing the existing 3D replay animation pipeline.
 
-#### Phase 3 — `4×4` (15-Puzzle) Optimal Solver (Where C++ WASM Shines)
+#### Phase 3 — `4×4` (15-Puzzle) Optimal Solver (Pending — Where C++ WASM Shines)
 - **State space:** `16! / 2 ≈ 1.046 × 10¹³` states (diameter: `80` STM / `43` MTM).
 - **Algorithm (Mobile-Friendly Low-Memory Optimal):**
   - **IDA\* with Walking Distance (WD) + Inversion Distance / Linear Conflict** in C++ WASM:
-    - Walking Distance table is tiny (**~25 KB**, 24,964 states) and can be generated at WASM init in milliseconds — zero huge downloads for mobile PWA users!
-    - Combined with fast 64-bit packed board representation (`uint64_t`, 4 bits per tile) and incremental Manhattan/WD updates in C++, optimal `4×4` solves typically complete in **10–150 ms** on modern phones/desktops.
+    - Walking Distance table is tiny (**~25 KB**, 24,964 states) and generated at WASM init in milliseconds — zero huge downloads for mobile PWA users.
+    - Combined with `uint64_t` 4-bit packed boards and incremental heuristic updates in C++, optimal `4×4` solves typically complete in **10–150 ms** on modern phones/desktops.
   - *Optional desktop/high-speed upgrade:* Compact **5-5-5 Additive Pattern Database (PDB)** (~1.5 MB compressed, cached lazily by `sw.js`) for sub-10 ms worst-case 80-move instances.
 - **Cancellation & Safety:** Worker supports instant abort/timeout via `worker.terminate()` or a shared cancellation flag if the user starts a new scramble mid-search.
 
-#### Phase 4 — Larger 2D (`5×5`–`8×8`) & 3D (`3×3×3`, `4×4×4`) Solvers
-- Optimal solving is computationally infeasible in real time (`27!/2 ≈ 5.4 × 10²⁷` for `3×3×3`; `25!/2` for `5×5`).
+#### Phase 4 — Larger 2D (`5×5`–`8×8`) & 3D (`3×3×3`, `4×4×4`) Solvers (Pending)
+- Exact optimal solving is computationally infeasible in real time (`27!/2 ≈ 5.4 × 10²⁷` for `3×3×3`; `25!/2` for `5×5`).
 - **Algorithm (Human-Style Reduction + Optimal Endgame):**
-  - **2D `5×5`–`8×8`:** Iterative **Fringe Reduction** (solve top row + left column with A* piece/pair placement, including corner-pair macros) until reduced to a `4×4` or `3×3` sub-board → hand off to Phase 1/3 optimal IDA* solver!
-  - **3D `3×3×3` & `4×4×4`:** **3D Shell / Layer Reduction** (respecting the active 3D numbering order, e.g. Back → Front or Top Floors) using beam/A* macro placement down to a `2×2×2` (or `2×2×3`) core → finish optimally via Phase 2 BFS/IDA*!
+  - **2D `5×5`–`8×8`:** Iterative **Fringe Reduction** (solve top row + left column with A* piece/pair placement, including corner-pair macros) until reduced to a `4×4` or `3×3` sub-board → hand off to Phase 1/3 optimal solver.
+  - **3D `3×3×3` & `4×4×4`:** **3D Shell / Layer Reduction** (respecting the active 3D numbering order, e.g. Back → Front or Top Floors) using beam/A* macro placement down to a `2×2×2` (or `2×2×3`) core → finish optimally via Phase 2 BFS/IDA*.
 
-#### Planned Repository Layout for the Solver Module
+#### Repository Layout
 ```text
 /
-├── index.html          # Main UI, renderer, timer, stats, replay engine
-├── sw.js               # PWA cache (caches index.html + solver worker/wasm)
+├── index.html               # Main UI, renderer, timer, stats, replay & solver playback
+├── sw.js                    # PWA cache (caches index.html + solver worker/wasm)
 ├── README.md
-└── solver/             # (Planned)
+└── solver/
     ├── cpp/
-    │   ├── common.hpp      # Packed board states, move metrics (STM/MTM), coordinates
-    │   ├── solver_2d.cpp   # 3×3 BFS/IDA*, 4×4 WD+IDA*, 5×5–8×8 Fringe Reduction
-    │   ├── solver_3d.cpp   # 2×2×2 BFS, 3×3×3 & 4×4×4 Shell Reduction
-    │   └── bindings.cpp    # Minimal C ABI exports for Emscripten WASM
-    ├── build.sh            # emcc -O3 -msimd128 ... -> solver.wasm + solver.js
-    ├── solver.worker.js    # Web Worker wrapper (non-blocking async solve API)
-    └── solver.wasm         # Compiled WebAssembly binary (cached offline by sw.js)
+    │   ├── common.hpp       # Freestanding types, move metrics (STM/MTM), solvability
+    │   ├── solver_3x3.hpp   # Phase 1: Exact 3×3 STM & MTM optimal BFS solver
+    │   ├── bindings.cpp     # Minimal C ABI exports for wasm32
+    │   └── test_native.cpp  # Exhaustive native C++ test & benchmark harness
+    ├── build.sh             # clang++ --target=wasm32 -O3 -nostdlib -> solver.wasm
+    ├── solver.worker.js     # Web Worker wrapper (non-blocking async solve API)
+    └── solver.wasm          # Compiled WebAssembly binary (~6.1 KB, cached offline)
 ```
 
 ### 2. Other Pending Enhancements
-- [ ] **Replay Scrubber / Step-by-Step Controls:** Allow stepping forward/backward one move at a time (`◀` / `▶`) and scrubbing along a replay timeline.
+- [ ] **Replay Scrubber / On-Screen Step Buttons:** Touch-friendly `◀` / `▶` single-step controls and timeline scrubber (desktop `ArrowRight` single-step when paused is already supported).
 - [ ] **Include Saved Replays in Backup Export/Import:** Optional toggle in `SP2_BACKUP` to back up and restore saved replays across devices.
-- [ ] **Post-Solve Efficiency Stats:** Show user moves vs. solver optimal moves (move efficiency %) on completed `3×3`, `2×2×2`, and `4×4` solves (computed asynchronously after finish so it never interferes with live timing).
-- [ ] **Optional Code Split:** Extract CSS/JS sections out of `index.html` into clean static ES modules if the codebase grows substantially alongside the solver UI.
+- [ ] **Post-Solve Efficiency Stats for All Solver Puzzles:** Extend inline `(OPT X)` (implemented for `3×3`) to `2×2×2` and `4×4`, plus session move-efficiency metrics.
+- [ ] **Optional Code Split:** Extract CSS/JS sections out of `index.html` into clean static ES modules if the codebase grows substantially alongside future solver phases.
